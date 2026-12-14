@@ -126,13 +126,13 @@ func powerFixtures() {
     policy.lock(true, at: 7600)
     precondition(decision(9000, nil, custom).hint.level == .dark)
     precondition(policy.evaluate(custom, at: 9000, idleSeconds: 9000, automatic: false).hint.level == .lit)
-    let name = "local.cael.fixture." + UUID().uuidString
-    let defaults = UserDefaults(suiteName: name)!
-    defer { defaults.removePersistentDomain(forName: name) }
-    defaults.set(Data(#"{"idleMinutes":120,"enabled":false}"#.utf8), forKey: "displayPolicy.v1")
-    precondition(PowerSettings.load(defaults).idleMinutes == 120 && defaults.object(forKey: "displayPolicy.v1") == nil)
-    custom.save(defaults)
-    precondition(PowerSettings.load(defaults) == custom)
+    for minutes in [0, 15, 30, 60, 120] {
+        precondition(PowerSettings.fromStored(NSNumber(value: minutes)).idleMinutes == minutes)
+    }
+    let invalid: [Any?] = [nil, -1, 1, 240, "60", Data(), NSNumber(value: false), NSNumber(value: 0.0)]
+    for value in invalid {
+        precondition(PowerSettings.fromStored(value) == PowerSettings())
+    }
 
     var box = Outbox()
     let bundle = "P2,2,2,0\nS2,1800000000,0,0,2,7,1800000000,10080,77,1800001000,0,-1,0"

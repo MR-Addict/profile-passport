@@ -1,27 +1,25 @@
 import AppKit
 import CoreGraphics
 
-struct PowerSettings: Equatable, Decodable {
+struct PowerSettings: Equatable {
     var idleMinutes = 30
     static let options = [15, 30, 60, 120, 0]
     private static let storage = "idleMinutes"
 
-    static func load(_ defaults: UserDefaults = .standard) -> Self {
-        let old = "displayPolicy.v1"
-        if let data = defaults.data(forKey: old) {
-            // Extract only the one Mac-owned timeout, then discard obsolete controls.
-            if defaults.object(forKey: storage) == nil,
-               let saved = try? JSONDecoder().decode(Self.self, from: data),
-               options.contains(saved.idleMinutes) { saved.save(defaults) }
-            defaults.removeObject(forKey: old)
-        }
-        guard let minutes = defaults.object(forKey: storage) as? Int,
+    static func load() -> Self {
+        fromStored(UserDefaults.standard.object(forKey: storage))
+    }
+
+    static func fromStored(_ value: Any?) -> Self {
+        // NSNumber(false) can bridge to zero, which would disable idle sleep.
+        guard let number = value as? NSNumber, CFGetTypeID(number) == CFNumberGetTypeID(),
+              !CFNumberIsFloatType(number), let minutes = number as? Int,
               options.contains(minutes) else { return Self() }
         return Self(idleMinutes: minutes)
     }
 
-    func save(_ defaults: UserDefaults = .standard) {
-        defaults.set(idleMinutes, forKey: Self.storage)
+    func save() {
+        UserDefaults.standard.set(idleMinutes, forKey: Self.storage)
     }
 }
 

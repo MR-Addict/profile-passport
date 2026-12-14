@@ -115,7 +115,7 @@ static void save_settings(bool writable, uint32_t now) {
     if (!writable) return;
     uint32_t current = badge_prefs();
     if (last_prefs != current) {
-        dirty = last_prefs != 0 || dirty;
+        dirty = true;
         last_prefs = current;
         edited = now;
     }
@@ -222,14 +222,12 @@ void app_main(void) {
     keys = xQueueCreate(16, sizeof(Button));
     bool controls = keys && bsp_button_init(button, NULL) == ESP_OK;
     if (!controls) ESP_LOGE(TAG, "Buttons unavailable");
-    // Persist the canonical format once if the previous firmware stored obsolete bits.
-    last_prefs = prefs;
     badge_init(millis(), prefs);
+    last_prefs = badge_prefs();
     Stats stats = {0};
     OutputState outputs = { .brightness = -1, .phase = -1 };
     int level = 0;
     present(millis(), false, &outputs, &stats, &level);
-    save_settings(writable, millis());
 
     if (bsp_i2c_init() == ESP_OK) {
         if (xTaskCreate(sample_sensors, "sensors", 4096, NULL, 2, NULL) != pdPASS)

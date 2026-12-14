@@ -12,7 +12,7 @@ from pathlib import Path
 import time
 
 root = Path(__file__).resolve().parents[1]
-ledger = Path.home()/'Library/Application Support/Cael Station/events-v1.json'
+ledger = Path.home()/'Library/Application Support/Cael Station/events.json'
 
 
 def counts():

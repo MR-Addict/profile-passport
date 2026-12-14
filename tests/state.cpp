@@ -190,7 +190,7 @@ static void commands() {
     connect(104);
     assert(!report()[6] && s.revision == 6);
     uint32_t prefs = badge_prefs();
-    badge_init(105, prefs | 0x600c);
+    badge_init(105, prefs);
     assert(badge_prefs() == prefs && s.light == 4 && s.audio && s.mood == 3 && !screen.automatic);
     assert(report()[13] == 30 && !s.revision && !report()[6]);
     connect(106);
@@ -198,6 +198,21 @@ static void commands() {
     assert(badge_receive(107, "C2,1,65535,5,1"));
     assert(!report()[2] && !report()[3] && report()[13] == 1);
     assert(!badge_receive(108, "C2,2,65535,5,0") && report()[6] == 2 && report()[13] == 1);
+}
+
+static void preferences() {
+    constexpr uint32_t tag = 0xcae10000U, defaults = tag | 0x20;
+    // Exhaust every payload. Invalid records must never restore even one field.
+    for (uint32_t word = 0; word <= UINT16_MAX; ++word) {
+        const bool reserved = (word & 12) || (word >> 13);
+        const bool valid = !reserved && ((word >> 4) & 7) < 5 && (word >> 10) < 5;
+        badge_init(42, tag | word);
+        assert(badge_prefs() == (valid ? (tag | word) : defaults));
+    }
+    for (int bit = 16; bit < 32; ++bit) {
+        badge_init(42, (tag ^ (1u << bit)) | 0x13c3);
+        assert(badge_prefs() == defaults);
+    }
 }
 
 static void menus() {
@@ -267,6 +282,7 @@ int main() {
     timeline();
     inputs();
     commands();
+    preferences();
     menus();
     std::puts("PASS v2 reports, conflict handling, revisions, menu safety, auth, quota windows and rollover");
 }

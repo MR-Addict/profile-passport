@@ -6,8 +6,8 @@ import json
 import re
 import time
 
-FIELDS = "t frames mean_us max_us heap min largest stack ble packets battery motion keys".split()
-POWER = "phase sleeping brightness sleep_ms".split()
+FIELDS = ("t frames mean_us max_us heap min largest stack ble packets battery motion keys "
+          "phase sleeping brightness sleep_ms").split()
 ERROR = re.compile(r"Guru Meditation|panic'ed|Task watchdog|assert failed|abort\(\)|Brownout detector", re.I)
 
 
@@ -24,7 +24,6 @@ EVENTS = {
     "cael.ble: Central connected": "connected",
     "cael.ble: Pairing code on display": "pairing",
     "cael.ble: Encrypted owner link ready": "authenticated",
-    "cael.ble: Service changed": "service_changed",
     "cael.ble: Report subscribed": "report_subscribed",
     "cael.ble: Report read": "report_read",
     "cael: Local edit": "local_edit",
@@ -59,22 +58,16 @@ def parse(line):
     fields = dict(re.findall(r"([a-z_]+)=(-?\d+)", line.split("cael: health ", 1)[1]))
     if not all(key in fields for key in FIELDS):
         return None
-    # A v1.0 record has no power fields. A partial v1.1 suffix is truncated.
-    has_power = any(key in fields for key in POWER)
-    if has_power and not all(key in fields for key in POWER):
-        return None
-    return {key: int(fields[key]) for key in (FIELDS + POWER if has_power else FIELDS)}
+    return {key: int(fields[key]) for key in FIELDS}
 
 
 def display_fault(row, previous=None):
-    if "phase" not in row:
-        return row["frames"] < 1
     if (row["phase"] not in range(5) or row["sleeping"] != int(row["phase"] == 2) or
             row["brightness"] not in range(101) or row["sleep_ms"] < 0 or row["frames"] < 0):
         return True
     if row["sleeping"] and row["brightness"]:
         return True
-    if previous and previous.get("sleeping") and row["sleeping"]:
+    if previous and previous["sleeping"] and row["sleeping"]:
         delta = row["t"] - previous["t"]
         if delta > 0 and row["sleep_ms"] == delta and row["frames"]:
             return True
@@ -109,17 +102,13 @@ def summarize(data, elapsed, faults):
         packets_delta=data[-1]["packets"] - data[0]["packets"],
         battery_start=data[0]["battery"], battery_end=data[-1]["battery"],
         motion=bool(data[-1]["motion"]),
+        sleeping_reports=sum(r["sleeping"] == 1 for r in data),
+        sleep_ms=sum(r["sleep_ms"] for r in data),
+        brightness_min=min(r["brightness"] for r in data),
+        brightness_max=max(r["brightness"] for r in data),
+        brightness_end=data[-1]["brightness"],
+        phase_end=data[-1]["phase"],
     )
-    power = [r for r in data if "phase" in r]
-    if power:
-        result.update(
-            sleeping_reports=sum(r["sleeping"] == 1 for r in power),
-            sleep_ms=sum(r["sleep_ms"] for r in power),
-            brightness_min=min(r["brightness"] for r in power),
-            brightness_max=max(r["brightness"] for r in power),
-            brightness_end=power[-1]["brightness"],
-            phase_end=power[-1]["phase"],
-        )
     return result
 
 

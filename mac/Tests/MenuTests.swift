@@ -21,7 +21,7 @@ func menuLayoutTests() throws {
         precondition(size.width <= min(360, screen.width - 28) && size.height <= screen.height - 42)
         let navigation = StationNavigation()
         navigation.page = page
-        let panel = MenuView(station: station, link: station.link, uninstall: {}, forget: {}, size: size,
+        let panel = MenuView(station: station, link: station.link, uninstall: {}, forget: {},
                              navigation: navigation)
         let host = NSHostingView(rootView: panel)
         host.sizingOptions = []
@@ -57,6 +57,7 @@ func menuLayoutTests() throws {
     station.simulateSession()
     station.link.simulateReport(device)
     try capture("station")
+    popoverTests(station)
     try capture("menu-compact", screen: NSSize(width: 371, height: 459))
     try capture("menu-settings", page: .settings)
     try capture("menu-standby-settings", page: .standby)
@@ -89,4 +90,65 @@ func menuLayoutTests() throws {
     try capture("menu-scroll", screen: NSSize(width: 502, height: 384))
     try capture("menu-connection-denied", page: .connection)
     print("PASS Mac controls, mock device reports, offline state, countdowns, integrated settings and compact layouts")
+}
+
+// Reuse one AppKit window across page changes. Capturing fresh hosting views
+// cannot detect the old transparent gap above shorter pages.
+@MainActor
+private func popoverTests(_ station: Station) {
+    let screen = NSScreen.main!.visibleFrame
+    let anchor = NSWindow(contentRect: NSRect(x: screen.midX, y: screen.maxY - 35, width: 29, height: 24),
+                          styleMask: .borderless, backing: .buffered, defer: false)
+    anchor.isReleasedWhenClosed = false
+    anchor.alphaValue = 0
+    let button = NSButton()
+    anchor.contentView = button
+    anchor.orderBack(nil)
+    defer { anchor.close() }
+    let status = StatusPopover(station: station, button: button, uninstall: {})
+    let panel = status.panel
+    precondition(panel.behavior == .applicationDefined)
+    // Check which half of a press AppKit will dispatch, then restore it.
+    let events = NSEvent.EventTypeMask(rawValue: UInt64(button.sendAction(on: [])))
+    precondition(events.contains(.leftMouseDown) && !events.contains(.leftMouseUp))
+    button.sendAction(on: events)
+    func settle() { RunLoop.main.run(until: Date().addingTimeInterval(0.08)) }
+
+    button.performClick(nil)
+    panel.contentViewController?.view.window?.alphaValue = 0
+    settle()
+    precondition(panel.isShown)
+    let host = panel.contentViewController!.view
+    let initial = host.window!.frame
+    let chrome = initial.height - panel.contentSize.height
+    for page in [StationPage.home, .settings, .standby, .settings, .connection, .forget, .connection,
+                 .home, .settings, .uninstall, .uninstallFailed, .home] {
+        status.navigation.page = page
+        settle()
+        let size = StationLayout.popover(in: screen.size, station: station, page: page)
+        let frame = host.window!.frame
+        precondition(host.bounds.size == size && panel.contentSize == size,
+                     "Unexpected \(page) host \(host.bounds.size) panel \(panel.contentSize), expected \(size)")
+        precondition(abs(frame.height - chrome - size.height) <= 1 && abs(frame.maxY - initial.maxY) <= 1,
+                     "Incorrect \(page) frame \(frame) vs \(initial), expected height \(size.height + chrome)")
+    }
+    for _ in 0..<3 {
+        status.navigation.page = .standby
+        settle()
+        button.performClick(nil)
+        settle()
+        precondition(!panel.isShown && panel.contentViewController == nil)
+        button.performClick(nil)
+        panel.contentViewController?.view.window?.alphaValue = 0
+        settle()
+        precondition(panel.isShown && status.navigation.page == .home)
+    }
+    button.performClick(nil)
+    settle()
+    precondition(!panel.isShown)
+    let icon = StationArt.icon()
+    precondition(icon.isTemplate && icon.size.height == 18)
+    precondition(icon.tiffRepresentation == StationArt.icon(frame: 30).tiffRepresentation)
+    precondition(icon.tiffRepresentation != StationArt.icon(frame: 6).tiffRepresentation)
+    print("PASS live NSPopover heights, top anchor, navigation, status button toggles and template animation")
 }

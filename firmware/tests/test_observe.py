@@ -1,5 +1,9 @@
+import json
+from pathlib import Path
+import runpy
 import unittest
-from tools.observe import EVENTS, event_record, healthy, parse, summarize
+from unittest.mock import Mock
+from tools.observe import EVENTS, FIELDS, event_record, healthy, parse, summarize
 
 
 DARK = ("I (40100) cael: health t=40000 frames=0 mean_us=0 max_us=0 heap=100000 "
@@ -16,8 +20,6 @@ class ConsoleTests(unittest.TestCase):
                          {"event": "report_submitted", "device_us": 18445698765})
         self.assertEqual(event_record("cael.ble: Report read device_us=25"),
                          {"event": "report_read"})
-        self.assertEqual(event_record("cael.ble: Service changed"),
-                         {"event": "service_changed"})
         self.assertEqual(event_record("cael.ble: Report subscribed"),
                          {"event": "report_subscribed"})
 
@@ -26,7 +28,7 @@ class ConsoleTests(unittest.TestCase):
         self.assertIsNone(parse("cael: health t=25 frames=5"))
         health = parse("I (1700) cael: health t=1600 frames=10 mean_us=1234 max_us=3456 "
                        "heap=100000 min=12000 largest=25600 stack=8240 ble=1 packets=0 "
-                       "battery=-1 motion=1 keys=3 unrelated=54")
+                       "battery=-1 motion=1 keys=3 phase=0 sleeping=0 brightness=42 sleep_ms=0 unrelated=54")
         self.assertNotIn("unrelated", health)
         second = dict(health, t=11600, ble=2, packets=4, frames=20)
         result = summarize([health, second], 13.8, 0)
@@ -37,7 +39,30 @@ class ConsoleTests(unittest.TestCase):
         self.assertEqual(result["reboots"], 0)
         self.assertEqual(summarize([second, health], 14, 0)["reboots"], 1)
         self.assertTrue(healthy(result, 14))
-        self.assertNotIn("sleep_ms", result)
+        self.assertEqual(result["sleep_ms"], 0)
+        self.assertEqual(result["brightness_end"], 42)
+
+    def test_complete_health_record_required(self):
+        self.assertIsNone(parse(DARK.split(" phase=")[0]))
+        for key in FIELDS:
+            with self.subTest(field=key):
+                truncated = " ".join(s for s in DARK.split() if not s.startswith(key + "="))
+                self.assertIsNone(parse(truncated))
+
+    def test_soak_report_requires_complete_intervals(self):
+        soak = runpy.run_path(str(Path(__file__).resolve().parents[2] / "scripts/soak-report.py"))
+        first = parse(DARK)
+        second = dict(first, t=50000)
+        log = Mock()
+        log.read_bytes.return_value = (json.dumps(first) + "\n" + json.dumps(second) + "\n").encode()
+        result = soak["health"](*soak["read_log"](log))
+        self.assertEqual(result["dark_intervals"], 1)
+        self.assertEqual(result["sleep_seconds"], 10)
+        self.assertIn("累计熄屏", soak["markdown"](result))
+        del second["brightness"]
+        log.read_bytes.return_value = (json.dumps(first) + "\n" + json.dumps(second) + "\n").encode()
+        with self.assertRaisesRegex(SystemExit, "Incomplete or invalid health report"):
+            soak["read_log"](log)
 
     def test_sleep_is_a_valid_zero_frame_interval(self):
         first = parse(DARK + " unrelated=54")
@@ -69,9 +94,7 @@ class ConsoleTests(unittest.TestCase):
 
     def test_dark_screen_does_not_mask_failures(self):
         dark = parse(DARK)
-        self.assertIsNone(parse(DARK.split(" sleep_ms=")[0]))
-        legacy = parse(DARK.split(" phase=")[0])
-        for invalid in (legacy, dict(dark, brightness=2), dict(dark, mean_us=18),
+        for invalid in (dict(dark, brightness=2), dict(dark, mean_us=18),
                         dict(dark, sleep_ms=0), dict(dark, sleeping=0, phase=0)):
             self.assertFalse(healthy(summarize([invalid], 10, 0), 10))
         self.assertFalse(healthy(summarize([], 10, 0), 10))

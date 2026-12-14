@@ -43,10 +43,9 @@ static LineReader reader;
 static struct ble_npl_callout heartbeat;
 static QueueHandle_t inbox, latest;
 static struct ble_npl_event publish_event;
-static uint16_t report_handle, changed_handle;
+static uint16_t report_handle;
 static ReportHistory history;
-static bool subscribed, knows_report, changed_enabled, changed_sent;
-static int64_t verified_at;
+static bool subscribed;
 static atomic_uint session;
 static atomic_bool refresh;
 static atomic_bool requested;
@@ -66,7 +65,6 @@ static bool secure(uint16_t handle) {
 
 static void secured(void) {
     if (!authenticated) {
-        verified_at = esp_timer_get_time();
         authenticated = true;
         refresh = true;
         ESP_LOGI(TAG, "Encrypted owner link ready");
@@ -85,7 +83,6 @@ static int read_report(uint16_t handle, uint16_t attribute,
     report_for_read(&value, session);
     if (os_mbuf_append(ctx->om, value.bytes, sizeof value.bytes))
         return BLE_ATT_ERR_INSUFFICIENT_RES;
-    knows_report = true;
     ESP_LOGI(TAG, "Report read");
     return 0;
 }
@@ -145,9 +142,8 @@ static const struct ble_gatt_svc_def services[] = {
 
 static void clear_link(void) {
     authenticated = false;
-    subscribed = knows_report = changed_enabled = changed_sent = false;
+    subscribed = false;
     history = (ReportHistory){0};
-    verified_at = 0;
     passkey = -1;
     connection = BLE_HS_CONN_HANDLE_NONE;
     reader = (LineReader){0};
@@ -205,12 +201,9 @@ static int gap_event(struct ble_gap_event *e, void *unused) {
             subscribed = e->subscribe.cur_notify;
             history.valid = false;
             if (subscribed) {
-                knows_report = true;
                 refresh = true;
                 ESP_LOGI(TAG, "Report subscribed");
             }
-        } else if (e->subscribe.attr_handle == changed_handle) {
-            changed_enabled = e->subscribe.cur_indicate;
         }
         break;
     case BLE_GAP_EVENT_DISCONNECT:
@@ -248,18 +241,7 @@ static void reconcile(struct ble_npl_event *event) {
         if (connection != BLE_HS_CONN_HANDLE_NONE) {
             if (!requested || (!authenticated && esp_timer_get_time() - opened > 40000000))
                 ble_gap_terminate(connection, BLE_ERR_REM_USER_CONN_TERM);
-            else if (authenticated && secure(connection)) {
-                // Existing owners can have a cached CA10 with only CA11. Let
-                // an up-to-date client read or restore CA12 first. Signal once
-                // per affected link, only when the standard 2A05 CCCD permits it.
-                if (changed_enabled && !changed_sent && !knows_report &&
-                    esp_timer_get_time() - verified_at >= 700000) {
-                    changed_sent = true;
-                    ble_svc_gatt_changed(1, UINT16_MAX);
-                    ESP_LOGI(TAG, "Service changed");
-                }
-                notify_latest(NULL);
-            }
+            else notify_latest(NULL); // Re-checks the current authenticated subscription.
         } else if (!requested) {
             if (ble_gap_adv_active()) ble_gap_adv_stop();
         } else if (!ble_gap_adv_active()) {
@@ -277,13 +259,7 @@ static void synced(void) {
     int rc = ble_hs_util_ensure_addr(0);
     if (!rc) rc = ble_hs_id_infer_auto(0, &own_addr);
     if (rc) ESP_LOGE(TAG, "Address unavailable (%d)", rc);
-    else {
-        if (ble_gatts_find_chr(BLE_UUID16_DECLARE(0x1801),
-                               BLE_UUID16_DECLARE(BLE_SVC_GATT_CHR_SERVICE_CHANGED_UUID16),
-                               NULL, &changed_handle))
-            ESP_LOGW(TAG, "Service Changed unavailable");
-        reconcile(NULL);
-    }
+    else reconcile(NULL);
 }
 
 static void reset_host(int reason) {

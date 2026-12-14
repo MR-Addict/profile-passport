@@ -274,8 +274,8 @@ void inputs() {
     badge_key(ms + 620, 1, 0);
     assert(s.page == -1);
     auto prefs = badge_prefs();
-    assert((prefs & 512) && !(prefs & 0x600c));
-    init(0, prefs | 0x600c);
+    assert(prefs & 512);
+    init(0, prefs);
     assert(badge_prefs() == prefs);
     receive(1000, dark);
     tick(1000);
@@ -287,7 +287,7 @@ void inputs() {
     for (int idx = 0; idx < 5; idx++) {
         screen.offlineIndex = idx;
         uint32_t saved = badge_prefs();
-        badge_init(10, saved | 0x600c);
+        badge_init(10, saved);
         assert(!screen.automatic && screen.offlineIndex == idx && saved == badge_prefs());
     }
     badge_link(11, 0);

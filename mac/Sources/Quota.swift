@@ -46,11 +46,9 @@ struct Quota: Equatable {
         }
         struct Result: Decodable {
             let rateLimitsByLimitId: [String: Bucket]?
-            let rateLimits: Bucket?
         }
         let result = try JSONDecoder().decode(Result.self, from: data)
-        let selected = result.rateLimitsByLimitId?["codex"] ?? result.rateLimits
-        guard let bucket = selected, bucket.limitId == nil || bucket.limitId == "codex"
+        guard let bucket = result.rateLimitsByLimitId?["codex"], bucket.limitId == nil || bucket.limitId == "codex"
         else { throw ReadError.noWindows }
         let windows = [bucket.primary, bucket.secondary].compactMap { raw -> QuotaWindow? in
             guard let raw, let minutes = raw.windowDurationMins, minutes > 0,

@@ -21,6 +21,19 @@ def replace(path, content):
         Path(tmp).unlink(missing_ok=True)
 
 
+def read_owner(state):
+    owner = json.loads(state.read_text())
+    if (not isinstance(owner, dict) or set(owner) != {"created", "had_hooks", "empty"}
+            or type(owner["created"]) is not bool or type(owner["had_hooks"]) is not bool
+            or not isinstance(owner["empty"], list)
+            or any(event not in EVENTS for event in owner["empty"])
+            or len(set(owner["empty"])) != len(owner["empty"])
+            or (owner["created"] and owner["had_hooks"])
+            or (not owner["had_hooks"] and owner["empty"])):
+        raise ValueError("Invalid hooks-owner.json")
+    return owner
+
+
 def configure(home, action):
     path = home / ".codex/hooks.json"
     state = home / "Library/Application Support/Cael Station/hooks-owner.json"
@@ -36,7 +49,7 @@ def configure(home, action):
     hooks = root.setdefault("hooks", {})
     if not isinstance(hooks, dict):
         raise ValueError("Expected an object under hooks")
-    owner = json.loads(state.read_text()) if state.exists() else dict(
+    owner = read_owner(state) if state.exists() else dict(
         created=original is None, had_hooks=had_hooks, empty=[key for key in EVENTS if hooks.get(key) == []])
     for event in EVENTS:
         settings = hooks.get(event, [])
@@ -61,7 +74,7 @@ def configure(home, action):
                 output.append({**group, "hooks": remaining})
         if not found and action in ("install", "check"):
             output.append({"hooks": [{"type": "command", "command": command, "async": True, "timeout": 1}]})
-        if output or (event in hooks and not found) or event in owner.get("empty", []):
+        if output or (event in hooks and not found) or event in owner["empty"]:
             hooks[event] = output
         else:
             hooks.pop(event, None)
@@ -75,7 +88,7 @@ def configure(home, action):
     elif action == "remove" and owner["created"] and root == {"hooks": {}}:
         path.unlink(missing_ok=True)
         return
-    if action == "remove" and not hooks and not owner.get("had_hooks", True):
+    if action == "remove" and not hooks and not owner["had_hooks"]:
         root.pop("hooks", None)
     if original is None or json.loads(original) != root:
         replace(path, root)

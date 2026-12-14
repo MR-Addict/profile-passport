@@ -99,7 +99,7 @@ struct EventSpool {
         .appendingPathComponent("Library/Application Support/Cael Station", isDirectory: true)
     let root: URL
     var inbox: URL { root.appendingPathComponent("Inbox", isDirectory: true) }
-    var state: URL { root.appendingPathComponent("events-v1.json") }
+    var state: URL { root.appendingPathComponent("events.json") }
 
     init(root: URL = defaultRoot) { self.root = root }
 

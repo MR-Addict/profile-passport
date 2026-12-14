@@ -44,6 +44,9 @@ template <size_t N> static bool unsignedTuple(const char *p, unsigned (&values)[
     return true;
 }
 #include "power.inc"
+static constexpr uint32_t prefsTag = 0xcae10000U;
+static constexpr int lightLevels[] = {10, 22, 42, 68, 100};
+static constexpr int lightCount = sizeof(lightLevels) / sizeof(lightLevels[0]);
 static uint32_t epoch() {
     return s.epoch ? s.epoch + (s.now - s.sync) / 1000 : 0;
 }
@@ -136,13 +139,13 @@ static int applyCommand(const char *p) {
     s.ack = 3;
     if (!valid || v[2] == 0 || v[2] > 5) return 0;
     const unsigned field = v[2], value = v[3];
-    static constexpr unsigned maxima[] = {0, 3, 4, 1, 1, 30};
+    static constexpr unsigned maxima[] = {0, 3, lightCount - 1, 1, 1, 30};
     if (value > maxima[field]) return 0;
     int index = 0;
     if (field == 5) {
-        while (index < 5 && awayMinutes[index] != int(value))
+        while (index < awayCount && awayMinutes[index] != int(value))
             ++index;
-        if (index == 5) return 0;
+        if (index == awayCount) return 0;
     }
     // A physical gesture in progress wins, including its release and any
     // revision bump it may trigger. Never apply a command to a stale snapshot.
@@ -179,7 +182,7 @@ static void choose() {
     case Menu::Settings:
         switch (s.page) {
         case 0:
-            s.light = (s.light + 1) % 5;
+            s.light = (s.light + 1) % lightCount;
             break;
         case 1:
             screen.automatic = !screen.automatic;
@@ -260,16 +263,17 @@ void badge_init(uint32_t now, uint32_t prefs) {
     screen = Display{};
     screen.offlineAt = now;
     s.lastTouch = s.now = s.frame = now;
-    if ((prefs >> 16) == 0xcae1) {
-        s.mood = prefs & 3;
-        s.light = ((prefs >> 4) & 7) % 5;
-        s.audio = prefs & 128;
-        s.radio = !(prefs & 256);
-        screen.restore(prefs);
-    }
+    // Reject the whole record on a bad tag, nonzero reserved bits or invalid index.
+    const int light = (prefs >> 4) & 7;
+    if ((prefs & 0xffffe00cU) != prefsTag || light >= lightCount) return;
+    if (!screen.restore(prefs)) return;
+    s.mood = prefs & 3;
+    s.light = light;
+    s.audio = prefs & 128;
+    s.radio = !(prefs & 256);
 }
 uint32_t badge_prefs() {
-    return 0xcae10000U | s.mood | (s.light << 4) | (s.audio ? 128 : 0) | (s.radio ? 0 : 256) | screen.prefs();
+    return prefsTag | s.mood | (s.light << 4) | (s.audio ? 128 : 0) | (s.radio ? 0 : 256) | screen.prefs();
 }
 void badge_link(uint32_t now, int on) {
     s.now = now;
@@ -480,8 +484,7 @@ int badge_power_phase() {
 }
 int badge_brightness() {
     if (badge_sleeping()) return 0;
-    const int levels[5] = {10, 22, 42, 68, 100};
-    int val = levels[s.light];
+    int val = lightLevels[s.light];
     if (s.power >= 0 && s.power <= 12) val = std::min(val, 15);
     if (screen.phase == Dim) val = std::min(val, 15);
     if (screen.changing()) {

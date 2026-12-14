@@ -9,7 +9,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'firmware/tools'))
-from observe import display_fault
+from observe import FIELDS, display_fault
 
 
 def records(path):
@@ -27,6 +27,8 @@ def read_log(path):
         elif 'error' in item:
             events['fault'] += 1
         elif 't' in item:
+            if any(type(item.get(field)) is not int for field in FIELDS):
+                raise SystemExit("Incomplete or invalid health report.")
             rows.append(item)
     if len(rows) < 2:
         raise SystemExit("Waiting for two health reports.")
@@ -39,7 +41,7 @@ def health(rows, events):
     active = [r for r in rows if r['ble'] == 2]
     samples = [r['battery'] for r in rows if r['t'] > 30000 and r['battery'] >= 0]
     frames = sum(r['frames'] for r in rows)
-    if not frames and not all(r.get("sleeping") and r.get("brightness")==0 for r in rows):
+    if not frames and not all(r['sleeping'] and r['brightness'] == 0 for r in rows):
         raise SystemExit("No frames rendered outside standby")
     mean_us = sum(r['frames']*r['mean_us'] for r in rows)/max(1,frames)
     failures = sum(events[k] for k in [
@@ -64,16 +66,15 @@ def health(rows, events):
                 connections=events['connected'], disconnections=events['disconnected'],
                 painted=events['painted'], keys=sum(r['keys'] for r in rows),
                 battery_start=samples[0] if samples else None, battery_end=samples[-1] if samples else None)
-    if all('sleep_ms' in row for row in rows):
-        dark = [b for a, b in zip(rows, rows[1:]) if a['sleeping'] and b['sleeping']
-                and b['sleep_ms'] == b['t'] - a['t'] and b['sleep_ms'] > 0]
-        awake = [b['frames']/dt for dt, b in zip(gaps, rows[1:]) if 9.9 < dt < 10.2
-                 and not b['sleep_ms'] and b['phase'] == 0 and b['ble'] == 2]
-        result.update(display_faults=display_failures, dark_intervals=len(dark),
-                      sleep_seconds=round(sum(r['sleep_ms'] for r in rows[1:])/1000, 3),
-                      dark_frames=sum(r['frames'] for r in dark),
-                      dark_brightness=max((r['brightness'] for r in dark), default=None),
-                      awake_fps=round(median(awake), 2) if awake else None)
+    dark = [b for a, b in zip(rows, rows[1:]) if a['sleeping'] and b['sleeping']
+            and b['sleep_ms'] == b['t'] - a['t'] and b['sleep_ms'] > 0]
+    awake = [b['frames']/dt for dt, b in zip(gaps, rows[1:]) if 9.9 < dt < 10.2
+             and not b['sleep_ms'] and b['phase'] == 0 and b['ble'] == 2]
+    result.update(display_faults=display_failures, dark_intervals=len(dark),
+                  sleep_seconds=round(sum(r['sleep_ms'] for r in rows[1:])/1000, 3),
+                  dark_frames=sum(r['frames'] for r in dark),
+                  dark_brightness=max((r['brightness'] for r in dark), default=None),
+                  awake_fps=round(median(awake), 2) if awake else None)
     return result
 
 
@@ -113,15 +114,14 @@ def markdown(s):
              row("上电预热后电量", "battery_start", "%"), row("结束时电量", "battery_end", "%"), "",
              "从第一份到最后一份设备健康报告计时。每约十秒记录一次，包含重连测试。绘制耗时按刷新帧数加权，包含全屏、分区和 SPI 传输等待。帧率按每个完整区间内实际刷新的帧数除以区间秒数计算。连续动画目标为 20 fps，按键和状态变化会触发额外重绘，空闲、私人仪表和节能状态会主动降帧。", "",
              "电量计启动时需要稳定，表中跳过前 30 秒。USB 同时供电，电量变化不能换算为电池续航。日志不包含额度、设备标识、配对码或工作内容。"]
-    if 'sleep_seconds' in s:
-        parts.extend(["", "## 待机专项", "", "| 指标 | 实测 |", "| --- | ---: |",
-                      row("累计熄屏", "sleep_seconds", " 秒"),
-                      row("完整熄屏区间", "dark_intervals", " 个"),
-                      row("完整熄屏区间的总刷帧数", "dark_frames", " 帧"),
-                      row("完整熄屏区间的背光指令最高值", "dark_brightness", "%"),
-                      row("显示异常", "display_faults", " 次"),
-                      row("在线正常亮屏的帧率中位数", "awake_fps", " fps"), "",
-                      "累计熄屏从首份报告后开始计时。只有连续两次报告均为熄屏且设备记录的熄屏时间覆盖整个间隔，才计入完整熄屏区间。背光值是驱动指令。在线亮屏按区间末尾已认证、处于正常阶段且整个区间没有熄屏时间的样本统计。"])
+    parts.extend(["", "## 待机专项", "", "| 指标 | 实测 |", "| --- | ---: |",
+                  row("累计熄屏", "sleep_seconds", " 秒"),
+                  row("完整熄屏区间", "dark_intervals", " 个"),
+                  row("完整熄屏区间的总刷帧数", "dark_frames", " 帧"),
+                  row("完整熄屏区间的背光指令最高值", "dark_brightness", "%"),
+                  row("显示异常", "display_faults", " 次"),
+                  row("在线正常亮屏的帧率中位数", "awake_fps", " fps"), "",
+                  "累计熄屏从首份报告后开始计时。只有连续两次报告均为熄屏且设备记录的熄屏时间覆盖整个间隔，才计入完整熄屏区间。背光值是驱动指令。在线亮屏按区间末尾已认证、处于正常阶段且整个区间没有熄屏时间的样本统计。"])
     if s.get('latency'):
         parts.extend(["", "## 回合事件响应", "", "| 事件 | 匹配数 | 中位耗时 | 最长耗时 |",
                       "| --- | ---: | ---: | ---: |"])

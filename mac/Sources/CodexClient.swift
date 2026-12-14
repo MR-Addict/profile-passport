@@ -64,8 +64,9 @@ enum CodexClient {
                 pending.append(contentsOf: buffer.prefix(n))
             }
         }
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
         try send(["method": "initialize", "id": 1,
-                  "params": ["clientInfo": ["name": "cael_station", "title": "Cael Station", "version": "1.0.0"]]])
+                  "params": ["clientInfo": ["name": "cael_station", "title": "Cael Station", "version": version]]])
         _ = try result(1)
         try send(["method": "initialized", "params": [String: String]()])
         if let hooks {

@@ -18,7 +18,7 @@ if [[ "${1:-}" != "--from-app" ]]; then
     /usr/bin/pkill -TERM -f "^$app/Contents/MacOS/CaelStation$" 2>/dev/null || true
 fi
 /usr/bin/defaults delete "$label" 2>/dev/null || true
-rm -f "$support/hooks-owner.json" "$support/events-v1.json"
+rm -f "$support/hooks-owner.json" "$support/events.json"
 if [[ -d "$support/Inbox" ]]; then
     /usr/bin/find "$support/Inbox" -type f -name '*.json' -delete
     rmdir "$support/Inbox" 2>/dev/null || true

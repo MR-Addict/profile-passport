@@ -15,12 +15,11 @@ final class BadgeLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBP
     private static let rx = CBUUID(string: "7FB2CA11-BEAC-47FD-912E-C0DEF0100001")
     private static let tx = CBUUID(string: "7FB2CA12-BEAC-47FD-912E-C0DEF0100001")
     private static let deviceKey = "pairedPeripheral"
-    private static let upgrade = "需要工牌和 Cael Station 同时升级到 v2"
+    private static let incompatible = "工牌协议不匹配，请检查固件和 Cael Station 版本"
     private var central: CBCentralManager!
     private var peripheral: CBPeripheral?
     private var discovered = [UUID: CBPeripheral]()
     private var discoveringService: CBService?
-    private var retriedDiscovery = false
     private var rx: CBCharacteristic?
     private var tx: CBCharacteristic?
     private var outbox = Outbox()
@@ -58,7 +57,6 @@ final class BadgeLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBP
     func start(paused: Bool) {
         paired = knownID != nil
         wanted = !paused && paired
-        UserDefaults.standard.removeObject(forKey: "initialScan")
         central = CBCentralManager(delegate: self, queue: .main,
                                    options: [CBCentralManagerOptionShowPowerAlertKey: false])
     }
@@ -151,7 +149,6 @@ final class BadgeLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBP
     private func begin(_ device: CBPeripheral) {
         stopScan()
         retry?.invalidate()
-        retriedDiscovery = false
         peripheral = device
         device.delegate = self
         connecting = true
@@ -198,19 +195,20 @@ final class BadgeLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBP
     func peripheral(_ device: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
         guard device === peripheral, service === discoveringService else { return }
         discoveringService = nil
-        guard error == nil, let channel = service.characteristics?.first(where: { $0.uuid == Self.rx }),
-              channel.properties.contains(.write) else { stop(Self.upgrade); return }
-        rx = channel
-        tx = service.characteristics?.first { $0.uuid == Self.tx && $0.properties.contains([.read, .notify]) }
+        guard error == nil, let channels = service.characteristics,
+              let input = channels.first(where: { $0.uuid == Self.rx && $0.properties.contains(.write) }),
+              let output = channels.first(where: { $0.uuid == Self.tx && $0.properties.contains([.read, .notify]) })
+        else { stop(Self.incompatible); return }
+        rx = input
+        tx = output
         status = device.identifier == knownID ? "验证已配对工牌…" : "请在系统配对框输入工牌上的六位数"
-        // Authenticate even on an old cached GATT table to allow Service Changed.
         writing = true
         setDeadline(70, message: "配对超时，请重新连接")
-        device.writeValue(Data([10]), for: channel, type: .withResponse)
+        device.writeValue(Data([10]), for: input, type: .withResponse)
     }
 
     func peripheral(_ device: CBPeripheral, didWriteValueFor channel: CBCharacteristic, error: Error?) {
-        guard device === peripheral, channel === rx else { return }
+        guard device === peripheral, channel === rx, let tx else { return }
         writing = false
         guard error == nil else {
             if ready { reconnect() } else { stop("未通过配对，请检查两端蓝牙配对记录") }
@@ -218,22 +216,8 @@ final class BadgeLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBP
         }
         if ready { flush(); return }
         status = "正在读取工牌状态…"
-        if let tx {
-            setDeadline(8, message: Self.upgrade)
-            device.setNotifyValue(true, for: tx)
-        } else if !retriedDiscovery {
-            // Let a bonded client receive Service Changed. Some cached tables
-            // are refreshed only on the next discovery, without a callback.
-            retriedDiscovery = true
-            deadline?.invalidate()
-            deadline = Timer.scheduledTimer(withTimeInterval: 2, repeats: false) { [weak self] _ in
-                guard let self, let device = self.peripheral, !self.ready else { return }
-                self.resetSession()
-                self.discover(device)
-            }
-        } else {
-            setDeadline(6, message: "未发现 v2 状态通道，请同步升级两端或检查蓝牙缓存")
-        }
+        setDeadline(8, message: "未收到工牌状态，请重新连接")
+        device.setNotifyValue(true, for: tx)
     }
 
     func peripheral(_ device: CBPeripheral, didUpdateNotificationStateFor channel: CBCharacteristic, error: Error?) {
@@ -253,7 +237,7 @@ final class BadgeLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBP
     func peripheral(_ device: CBPeripheral, didUpdateValueFor channel: CBCharacteristic, error: Error?) {
         guard device === peripheral, channel === tx, subscription == .active else { return }
         guard error == nil, let data = channel.value else { reconnect(); return }
-        guard let value = DeviceReport.decode(data) else { stop(Self.upgrade); return }
+        guard let value = DeviceReport.decode(data) else { stop(Self.incompatible); return }
         let previous = report
         let change = session.pending
         session.receive(value, at: now)

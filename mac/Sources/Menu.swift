@@ -50,9 +50,26 @@ enum StationLayout {
                 if station.hooks == .pending || station.hooks == .unavailable || station.spoolFailure { height += 26 }
                 if station.link.message != nil { height += 34 }
             }
-        case .settings: height = 326
-        case .standby: height = station?.link.message == nil ? 184 : 222
-        case .connection: height = 244 + CGFloat(min(4, station?.link.candidates.count ?? 0)) * 48
+        case .settings: height = 318
+        case .standby:
+            height = 164
+            if let station {
+                if station.link.message != nil { height += 38 }
+                if station.link.pending || !station.link.ready || station.paused { height += 24 }
+            }
+        case .connection:
+            // Header, vertical insets and the device card. Only reserve the
+            // space for actions and search results that are actually visible.
+            height = 122
+            if let station {
+                let link = station.link
+                if !link.ready && link.status.count > 14 { height += 16 }
+                if station.paused || link.denied || link.poweredOn { height += 46 }
+                if !station.paused && !link.denied && link.poweredOn {
+                    height += CGFloat(min(4, link.candidates.count)) * 48
+                }
+                if link.paired { height += 60 }
+            }
         case .forget, .uninstall, .uninstallFailed: height = 222
         }
         return CGSize(width: min(preferred.width, max(1, visible.width - 28)),
@@ -94,33 +111,6 @@ private struct Wordmark: View {
     }
 }
 
-// A stitched passport cover. Only the adjacent text represents device telemetry.
-private struct PassportMark: View {
-    private let rows = [
-        "...+++++++++++..", "..+===========+.", "..+|=========|+.", "..+|====*====|+.",
-        "..+|===***===|+.", "..+|====*====|+.", "..+|==========+.", "..+|==*****==|+.",
-        "..+|==*===*==|+.", "..+|==*****==|+.", "..+|=========|+.", "..+|===***===|+.",
-        "..+|=========|+.", "..+===========+.", "..+***********+.", "...+++++++++++.."
-    ]
-
-    var body: some View {
-        Canvas { context, _ in
-            for (y, row) in rows.enumerated() {
-                for (x, bit) in row.enumerated() where bit != "." {
-                    let color: Color
-                    switch bit {
-                    case "+": color = .mintLight
-                    case "=": color = Color(red: 0.11, green: 0.35, blue: 0.35)
-                    case "*": color = .paper
-                    default: color = Color(red: 0.12, green: 0.48, blue: 0.42)
-                    }
-                    context.fill(Path(CGRect(x: x * 2, y: y * 2, width: 2, height: 2)), with: .color(color))
-                }
-            }
-        }.frame(width: 32, height: 32).accessibilityHidden(true)
-    }
-}
-
 private struct Rule: View {
     var body: some View { Color.pale.opacity(0.19).frame(height: 1) }
 }
@@ -149,7 +139,8 @@ private struct DeviceSummary: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            PassportMark().saturation(report == nil ? 0 : 1)
+            Image(nsImage: StationArt.passport).interpolation(.none)
+                .saturation(report == nil ? 0 : 1).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(name.isEmpty ? "Cael Passport" : name)
                     .font(.system(size: 15, weight: .bold)).lineLimit(1).truncationMode(.middle)
@@ -287,9 +278,7 @@ struct MenuView: View {
     @ObservedObject var link: BadgeLink
     let uninstall: () -> Void
     let forget: () -> Void
-    var size = StationLayout.preferred
     @ObservedObject var navigation = StationNavigation()
-    var dismiss: () -> Void = {}
 
     private let moods = ["来聊聊", "专注中", "暂时离开", "休息一下"]
     private let levels = [10, 22, 42, 68, 100]
@@ -613,12 +602,11 @@ struct MenuView: View {
             if navigation.page == .home { actions }
         }
         .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 15)
-        .frame(width: size.width, height: size.height)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .font(.system(size: 13, weight: .medium))
         .foregroundStyle(Color.paper)
-        .background(Color.ink)
+        .background(Color.ink.ignoresSafeArea())
         .tint(Color.mintLight)
         .environment(\.colorScheme, .dark)
-        .onExitCommand { if navigation.page == .home { dismiss() } else { navigation.page = navigation.page.parent } }
     }
 }

@@ -3,6 +3,7 @@
 enum Phase { Lit, Fading, Sleeping, Rising, Dim };
 // The first value is the default. This order also defines the persisted index.
 static constexpr int awayMinutes[] = {10, 0, 1, 5, 30};
+static constexpr int awayCount = sizeof(awayMinutes) / sizeof(awayMinutes[0]);
 struct Display {
     Phase phase = Lit;
     int request = 0, reason = 0, offlineIndex = 0;
@@ -99,9 +100,11 @@ struct Display {
         return true;
     }
     uint32_t prefs() const { return (automatic ? 0 : 512) | (offlineIndex << 10); }
-    void restore(uint32_t value) {
+    bool restore(uint32_t value) {
+        const int index = (value >> 10) & 7;
+        if (index >= awayCount) return false;
         automatic = !(value & 512);
-        int idx = (value >> 10) & 7;
-        offlineIndex = idx < 5 ? idx : 0;
+        offlineIndex = index;
+        return true;
     }
 } screen;

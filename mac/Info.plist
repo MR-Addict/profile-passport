@@ -7,13 +7,12 @@
     <key>CFBundleName</key><string>Cael Station</string>
     <key>CFBundleIdentifier</key><string>local.cael.station</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleVersion</key><string>3</string>
-    <key>CFBundleShortVersionString</key><string>2.0</string>
+    <key>CFBundleVersion</key><string>4</string>
+    <key>CFBundleShortVersionString</key><string>2.0.1</string>
     <key>CFBundleIconFile</key><string>Station.icns</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSBluetoothAlwaysUsageDescription</key><string>连接附近的 Cael Passport 工牌，同步时间、Codex 额度和匿名状态。</string>
-    <key>NSBluetoothPeripheralUsageDescription</key><string>连接附近的 Cael Passport 工牌。</string>
 </dict>
 </plist>
