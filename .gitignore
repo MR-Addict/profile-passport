@@ -1,0 +1,10 @@
+.DS_Store
+.tools/
+out/
+.build/
+__pycache__/
+*.pyc
+*.jsonl
+*.log
+.env
+.env.*

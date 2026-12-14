@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.16)
+set(CMAKE_POLICY_DEFAULT_CMP0225 NEW)
+set(IDF_TARGET esp32c3)
+set(PROJECT_VER "2.0.0")
+include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+idf_build_set_property(MINIMAL_BUILD ON)
+project(FoloToy-AI-Passport)

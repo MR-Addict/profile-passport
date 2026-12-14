@@ -1,0 +1,19 @@
+PASS state, privacy, error handling, auth, quota windows, clock, keys and rollover
+PASS 3600 simulated seconds: 64101 RGB565 frames, 2247 exact comparisons, 90 connects and 90 losses, one timer rollover
+BLE stream fragmentation, bounds and reconnect: PASS
+RGB565 strips, prior memory and bounds: PASS
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK
+PASS Codex hook configuration install, update and uninstall in temporary HOME
+PASS helper stdin → private anonymous event file, no output
+PASS quota windows, reset, staleness, BLE fragmentation, shared protocol
+PASS anonymous hooks, duplicate and parallel turns, out-of-order delivery, replay, day rollover, expiry
+Codex hooks: Codex 事件已连接
+LIVE quota windows (minutes): [10080]
+
+ASan + UBSan
+PASS 3600 simulated seconds: 64101 RGB565 frames, 2247 exact comparisons, 90 connects and 90 losses, one timer rollover
+PASS 600 frames of First Light

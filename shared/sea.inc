@@ -1,0 +1,111 @@
+#include "coast.inc"
+// Glass lanterns made of little paper boats. The light is caught again below the hull.
+static void boat(int x, int y, int scale, bool dark) {
+    for (int r = 0; r < 5; r++) {
+        int w = scale - r * scale / 10;
+        box(x - w, y - 4 + r, 2 * w + 1, 1, r < 1 ? cream : r == 4 ? 0x403046 : 0x8db4c8);
+        line(x - w, y - 4 + r, x - w + r * 2, y - 4 + r, r == 4 ? 0x543040 : 0xffe2a4);
+    }
+    for (int j = 0; j < scale * 3 / 5; j++) {
+        box(x - 1 - j, y - 4 - j, 1 + j, 1, 0xffe3a4);
+        box(x, y - 4 - j, scale * 3 / 5 - j, 1, 0xf1a167);
+    }
+    if (dark) {
+        sparkle(x, y - 6, 2, 0xffef9f);
+        box(x - 3, y + 2, 7, 1, 0xffaa55);
+        box(x - 2, y + 4, 3, 1, 0xdd6248);
+    } else
+        box(x - 4, y + 2, 9, 1, pale);
+}
+static void sea(int phase, int ms, int n) {
+    box(0, 0, 240, 320, ink);
+    for (int y = top; y < bottom && y < 220; y++) {
+        int i = phase * 220 + y;
+        uint16_t *row = pixels + (y - top) * 240;
+        for (auto j = rowsAt[i]; j < rowsAt[i + 1]; j++) {
+            unsigned r = coast[j];
+            std::fill_n(row, r >> 16, (uint16_t)r);
+            row += r >> 16;
+        }
+    }
+    if (top < 92) {
+        // Floating contrails and two white gulls.
+        Color c = phase == 3 ? 0x6c9bb5 : phase == 2 ? 0xffb071 : cream;
+        for (int i = 0; i < 7; i++) {
+            int x = (i * 53 + ms / (132 + i * 13)) % 290 - 34;
+            int y = 37 + (i * 371) % 48;
+            box(x, y, 14 + i, 1, c);
+            box(x + 8, y - 1, 4 + i, 1, c);
+        }
+        for (int i = 0; i < 3; i++) {
+            int x = 102 + wave(ms + i * 1500, 22000, 38) + i * 15,
+                y = 41 + i * 5 + wave(ms + i * 2900, 10100, 4);
+            int wing = wave(ms + i * 120, 840, 2);
+            line(x - 4, y - 1 - wing, x, y + 1, cream);
+            line(x, y + 1, x + 4, y - 1 - wing, cream);
+        }
+        if (ms % 3200 < 1200) sparkle(211, 57, 1 + wave(ms, 1200, 2) + 2, cream);
+        if (phase == 3)
+            for (int i = 0; i < 8; i++)
+                sparkle((23 + i * 91) % 228, 8 + (i * 313) % 53, 1 + wave(i * 741 + ms, 2720, 1), 0xffecb3);
+    }
+    if (bottom > 89 && top < 220) {
+        for (int i = 0; i < 85; i++) {
+            unsigned a = hash32(i + 195);
+            int x = (a % 240 + ms / 350) % 240, y = 96 + (a >> 8) % 112;
+            int st = 1 + wave(ms + int(a % 3000), 2300, 3);
+            if (st > 0)
+                box(x, y, st * 2, 1, (a & 4) ? 0x819eac : (phase == 3 || phase == 2) ? 0xfcab6a : 0xabded3);
+        }
+        for (int i = 0; i < std::min(n, 12); i++) {
+            const int pos[] = {113, 42, 191, 77, 160, 19, 219, 135, 56, 97, 176, 12};
+            int x = pos[i] + wave(ms + 300 * i, 6800 + i * 200, 5);
+            int y = (i % 2 ? 197 : 209) + wave(ms + 1141 * i, 1900 + i * 37, 2);
+            boat(x, y, (i % 2 ? 7 : 9), phase == 3 || phase == 2);
+        }
+        for (int i = 12; i < std::min(n, 62); i++)
+            px((i * 61) % 240, 89 + i % 8, 0xffcf77);
+    }
+}
+static void airplane(int x, int y, int dir) {
+    for (int k = 0; k <= 24; k++) {
+        int xx = x + (k - 12) * dir, h = (24 - k) * 7 / 24;
+        box(xx, y - h, 1, h, 0xfff5d9);
+        box(xx, y, 1, h + 1, 0x82b4c3);
+        px(xx, y, 0xf9ae64);
+        if (k > 4 && k < 12) box(xx, y + 1, 1, 10 - k / 2, 0xffdb9c);
+    }
+    for (int i = 0; i < 4; i++)
+        box(x - dir * (16 + i * 6) - 2, y + i, 4 - i / 2, 1, 0xfff5d9);
+}
+static void flight(int t) {
+    if (t < 900) {
+        int blend = std::min(900 - t, 200);
+        int x = 254 - t * 131 / 900 + wave(t, 860, 12) * blend / 200,
+            y = 12 + t * 113 / 900 + wave(t + 110, 540, 15) * blend / 200;
+        airplane(x, y, -1);
+    } else if (t > 2300) {
+        int q = t - 2300;
+        int x = 129 + q * 43 / 900, y = 149 + (q - 200) * (q - 200) / 8200;
+        boat(x, std::min(208, y), 10, season() >= 2);
+    }
+}
+static void mechanic(int t) {
+    if (top >= 228 || bottom < 152) return;
+    int h = cap(std::min(t, 3000 - t) / 13, 0, 28), x = 46, y = 218 - h;
+    for (int sign : {-1, 1}) {
+        line(x + 5 * sign, y, x + 12 * sign, y - 5, coral);
+        oval(x + 12 * sign, y - 6, 4, 4, 0xe04336);
+        box(x + 12 * sign - 1, y - 11, 2, 5, ink);
+        for (int j = 0; j < 3; j++)
+            line(x + 4 * sign, y - 1 + j * 2, x + 11 * sign, y + 4 + j * 2, coral);
+    }
+    oval(x, y, 8, 6, 0xfc7747);
+    for (int j : {-4, 4}) {
+        oval(x + j, y - 5, 2, 3, cream);
+        px(x + j + 1, y - 6, ink);
+    }
+    line(x + 11, y - 6, x + 17, y - 18, cream);
+    sparkle(x + 17, y - 18, 1 + t / 180 % 3, 0xffe679);
+    if (t > 1000) sparkle(64, 175, 1 + (t % 800) / 200, 0xffeb83);
+}

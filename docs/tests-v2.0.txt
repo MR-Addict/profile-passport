@@ -1,0 +1,26 @@
+PASS 47 local links across 11 Markdown files
+PASS Markdown links, images, headings, encoded paths, ignored files and directories
+PASS v2 reports, conflict handling, revisions, menu safety, auth, quota windows and rollover
+PASS 120 sleep/wake cycles, P2 parser, dark events, strip rendering, timers, privacy, offline and NVS
+PASS 3600 simulated seconds: 64101 RGB565 frames, 2247 exact comparisons, 90 connects and 90 losses, one timer rollover
+BLE stream fragmentation, bounds and reconnect: PASS
+Standby, wake, wrap and audio cancellation: PASS
+V2 report scheduling, session isolation and battery startup: PASS
+RGB565 strips, prior memory and bounds: PASS
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+PASS Codex hook configuration install, update and uninstall in temporary HOME
+PASS helper stdin → private anonymous event file, no output
+PASS quota windows, reset, staleness, BLE fragmentation, shared protocol
+PASS anonymous hooks, duplicate and parallel turns, out-of-order delivery, replay, day rollover, expiry
+PASS 8 simulated hours, always-online display, 15m dim, 30m sleep, silent turns and input wake
+PASS HDMI physical / virtual / physical replay, short disconnect and idle wake
+PASS display hot-plug, absent wake notification, stale and failed display probes
+PASS screen 10s, lock 30s, idle 5/15/30m, system sleep, wake, 1h override, settings, P2 BLE to C++
+PASS physical key sequence through firmware and Swift: mood, brightness, standby, sound
+PASS bonded notification refresh, missing heartbeat, one repair, fixed expiry
+PASS C2 / 16-byte CA12 round trips, malformed reports, rapid edits, conflict, persistence, retry, expiry, wrap
+PASS Mac controls, mock device reports, offline state, countdowns, integrated settings and compact layouts

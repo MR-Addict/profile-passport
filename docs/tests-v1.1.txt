@@ -1,0 +1,36 @@
+PASS 33 local links across 8 Markdown files
+PASS Markdown links, images, headings, encoded paths, ignored files and directories
+PASS state, privacy, error handling, auth, quota windows, clock, keys and rollover
+PASS 120 sleep/wake cycles, P1 parser, dark events, strip rendering, timers, privacy, offline and NVS
+PASS 3600 simulated seconds: 64101 RGB565 frames, 2247 exact comparisons, 90 connects and 90 losses, one timer rollover
+BLE stream fragmentation, bounds and reconnect: PASS
+Standby, wake, wrap and audio cancellation: PASS
+RGB565 strips, prior memory and bounds: PASS
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.000s
+
+OK
+PASS Codex hook configuration install, update and uninstall in temporary HOME
+PASS helper stdin → private anonymous event file, no output
+PASS quota windows, reset, staleness, BLE fragmentation, shared protocol
+PASS anonymous hooks, duplicate and parallel turns, out-of-order delivery, replay, day rollover, expiry
+PASS 8 simulated hours, always-online display, 15m dim, 30m sleep, silent turns and input wake
+PASS HDMI physical / virtual / physical replay, short disconnect and idle wake
+PASS display hot-plug, absent wake notification, stale and failed display probes
+PASS screen 10s, lock 30s, idle 5/15/30m, system sleep, wake, 1h override, settings, P1 BLE to C++
+Fixture quota windows (minutes): [10080, 300]
+PASS local workshop, popover snapshot .build/menu-preview.png
+PASS Mac menu, permissions, standby, scroll, three zoom levels and shared preview ownership
+PASS Codex hook configuration install, update and uninstall in temporary HOME
+PASS helper stdin → private anonymous event file, no output
+PASS quota windows, reset, staleness, BLE fragmentation, shared protocol
+PASS anonymous hooks, duplicate and parallel turns, out-of-order delivery, replay, day rollover, expiry
+PASS 8 simulated hours, always-online display, 15m dim, 30m sleep, silent turns and input wake
+PASS HDMI physical / virtual / physical replay, short disconnect and idle wake
+PASS display hot-plug, absent wake notification, stale and failed display probes
+PASS screen 10s, lock 30s, idle 5/15/30m, system sleep, wake, 1h override, settings, P1 BLE to C++
+Codex hooks: Codex 事件已连接
+LIVE quota windows (minutes): [10080]
+ASan + UBSan
+PASS 120 sleep/wake cycles, P1 parser, dark events, strip rendering, timers, privacy, offline and NVS
