@@ -13,7 +13,10 @@ mkdir -p "$dest/out" "$dest/firmware/build"
 tar -cf - --exclude '.DS_Store' --exclude '.build' --exclude '__pycache__' --exclude '*.pyc' \
   --exclude '*.log' --exclude '*.jsonl' --exclude '.env' --exclude '.env.*' --exclude 'firmware/sdkconfig.old' \
   --exclude 'firmware/build' --exclude 'firmware/managed_components' --exclude 'firmware/sdkconfig' \
-  .clang-format .gitignore README.md docs shared tools scripts mac tests firmware | tar -xf - -C "$dest"
+  .clang-format .gitignore README.md shared tools scripts mac tests firmware \
+  docs/{firmware.md,protocol.md,font-license.txt} \
+  docs/media/{badge-scenes,badge-cast,badge-dashboard,badge-settings,station-home,station-connection}.png \
+  docs/media/{First-Light,CAEL}.mp4 | tar -xf - -C "$dest"
 test -s "$dest/docs/media/First-Light.mp4" && test -s "$dest/docs/media/CAEL.mp4" || exit 1
 test "$(find "$dest" -iname '*.mp4' -type f | wc -l)" -eq 2 || { echo 'Unexpected duplicate video'; exit 1; }
 python3 "$dest/scripts/check-links.py" --root "$dest"

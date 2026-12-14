@@ -1,15 +1,17 @@
 #!/bin/bash
-set -eu
+set -euo pipefail
 cd "$(dirname "$0")/.."
-mkdir -p docs/media out
+media=docs/media
+mkdir -p "$media" out
 scripts/contact.sh
-cp out/contact.png docs/frames.png
-cp out/cast.png docs/cast.png
-cp out/panel.png docs/instruments.png
-cp out/settings.png docs/settings.png
 scripts/reel.sh
 scripts/film.sh
-cp out/First-Light.mp4 out/CAEL.mp4 docs/media/
 mac/test.sh
-cp mac/.build/station.png docs/station.png
+cp out/contact.png "$media/badge-scenes.png"
+cp out/cast.png "$media/badge-cast.png"
+cp out/panel.png "$media/badge-dashboard.png"
+cp out/settings.png "$media/badge-settings.png"
+cp mac/.build/station.png "$media/station-home.png"
+cp mac/.build/menu-connection.png "$media/station-connection.png"
+cp out/First-Light.mp4 out/CAEL.mp4 "$media/"
 scripts/rest.sh
