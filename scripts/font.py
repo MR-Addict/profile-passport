@@ -26,4 +26,4 @@ def subset(path, subset_codes, table):
 
 
 subset(src / 'glyphs.inc', codes, 'glyphs')
-subset(root / 'tools' / 'art' / 'credit.inc', sorted(set(map(ord,'折叠工坊一纸初光，顺流去吧。'))), 'credits')
+subset(root / 'tools' / 'art' / 'credit.inc', sorted(set(map(ord,'一纸初光'))), 'credits')

@@ -1,85 +1,101 @@
 import AppKit
 import Combine
 
-// A single monotonic timeline drives the template icon, the little press and
-// the launch button. Only these surfaces observe frames, never the popover's
-// size controller. A delayed callback samples the current pose without catch-up.
-struct WorkshopFrame: Equatable {
-    var icon = StationArt.Pose.closed
-    var busyStep: Int?
-    var flightMS: Int?
-    var manual = false
-    var reduced = false
-
-    var launchMS: Int? {
-        guard manual, let ms = flightMS, ms < 1050 else { return nil }
-        return ms
-    }
+struct PortraitScene: Equatable {
+    let event: Event.Kind
+    let ms: Int
+    static let duration = 3200
+    static let takeoff = 1100
+    static let ignite = 1800
 }
 
-struct WorkshopTimeline {
-    private(set) var awake = false
-    private var busy = false
+struct PortraitFrame: Equatable {
+    var icon = StationArt.Pose.closed
+    var scene: PortraitScene?
+    var greetingQueued = false
+    var revealMS: Int?
+    var reduced = false
+
+    var greetingMS: Int? { scene?.event == .manual ? scene?.ms : nil }
+}
+
+// Events use the same priorities as the badge. Ignore repeats, and hold one
+// greeting behind a completion. No extra writes or device acknowledgements.
+struct PortraitTimeline {
+    private var mood: SocialMood?
     private var opened: Int?
-    private var flight: Int?
-    private var manual = false
+    private var start = 0
+    private var event: Event.Kind?
+    private var waiting = false
 
-    mutating func set(awake: Bool, busy: Bool, at now: Int) {
-        if awake && !self.awake { opened = now }
-        if !awake { opened = nil; flight = nil }
-        self.awake = awake
-        self.busy = awake && busy
-    }
-
-    mutating func launch(manual: Bool, at now: Int) {
-        guard awake else { return }
-        opened = nil
-        flight = now
-        self.manual = manual
+    mutating func set(awake: Bool, mood: Int?, at now: Int) {
+        let next = awake ? mood.flatMap(SocialMood.init(rawValue:)) : nil
+        if next != self.mood { opened = now }
+        self.mood = next
+        if next == nil { event = nil; waiting = false; opened = nil }
     }
 
     mutating func reveal(at now: Int) {
-        guard awake, flight.map({ now - $0 >= 3200 }) ?? true else { return }
-        opened = now
+        if mood != nil && event == nil { opened = now }
     }
 
-    func sample(at now: Int, visible: Bool, reduced: Bool) -> (frame: WorkshopFrame, interval: Int?) {
-        guard awake else { return (WorkshopFrame(), nil) }
-        let step = reduced ? 0 : now / 250 % 4
-        let cycle: [StationArt.Pose] = [.left, .ready, .right, .ready]
-        var frame = WorkshopFrame(icon: busy ? cycle[step] : .ready, busyStep: busy ? step : nil, reduced: reduced)
-        if let start = flight, now - start < 3200 {
+    private mutating func advance(to now: Int) {
+        while event != nil, now - start >= PortraitScene.duration {
+            event = waiting ? .manual : nil
+            waiting = false
+            start += PortraitScene.duration
+        }
+    }
+
+    mutating func play(_ next: Event.Kind, at now: Int) {
+        guard mood != nil, next == .finished || next == .manual else { return }
+        advance(to: now)
+        if event == next { return }
+        if event == .finished { waiting = true; return }
+        opened = nil
+        event = next
+        start = now
+    }
+
+    mutating func sample(at now: Int, visible: Bool, reduced: Bool) -> (frame: PortraitFrame, interval: Int?) {
+        guard let mood else { return (PortraitFrame(), nil) }
+        advance(to: now)
+        var frame = PortraitFrame(icon: mood.pose, reduced: reduced)
+        if let event {
             let t = now - start
-            if reduced {
-                // A single, stationary button highlight, also on a silent Mac.
-                if visible && manual && t < 1050 {
-                    frame.flightMS = 0
-                    frame.manual = true
-                    return (frame, 1050 - t)
-                }
-                return (frame, nil)
-            }
+            let greeting = event == .manual
+            let change = greeting ? PortraitScene.takeoff : PortraitScene.ignite
+            let end = PortraitScene.duration
             if visible {
-                frame.flightMS = t
-                frame.manual = manual
+                frame.greetingQueued = waiting
+                let still = greeting ? 850 : 2200
+                frame.scene = PortraitScene(event: event, ms: reduced ? still : t)
             }
-            let rebound: [StationArt.Pose] = [.pressed, .pressed, .spring, .spark, .spark, .spring,
-                                             .ready, .pressed, .ready, .spark, .ready]
-            if t / 75 < rebound.count { frame.icon = rebound[t / 75] }
-            if visible || t / 75 < rebound.count { return (frame, visible ? 50 : 75) }
+            if !reduced {
+                frame.icon = t < change ? (greeting ? .wink : .focus) : (greeting ? .plane : .chip)
+            }
+            // The status bar only needs the takeoff or ignition cue. The
+            // 20 fps clock is exclusive to the visible, moving portrait.
+            let untilCue = (!reduced && t < change ? change : end) - t
+            return (frame, visible && !reduced ? min(50 - t % 50, untilCue) : untilCue)
         }
-        if !reduced, let start = opened, now - start < 480 {
-            let unfold: [StationArt.Pose] = [.closed, .half, .half, .spring, .ready, .ready]
-            frame.icon = unfold[(now - start) / 80]
-            return (frame, 80)
+        if !reduced, let opened {
+            let age = now - opened
+            if mood == .chat && age < 330 { frame.icon = age < 100 ? .blink : .wink }
+            // A single glance when opening or changing moods. No idle timer.
+            if visible && age < 400 {
+                frame.revealMS = age
+                return (frame, 50 - age % 50)
+            }
+            if mood == .chat && age < 330 { return (frame, (age < 100 ? 100 : 330) - age) }
         }
-        return (frame, busy && !reduced ? 250 : nil)
+        return (frame, nil)
     }
 }
 
 final class StationMotion: ObservableObject {
-    @Published private(set) var frame = WorkshopFrame()
-    private var timeline = WorkshopTimeline()
+    @Published private(set) var frame = PortraitFrame()
+    private var timeline = PortraitTimeline()
     private var visible = false
     private var reduced = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     private var preference: AnyCancellable?
@@ -98,20 +114,20 @@ final class StationMotion: ObservableObject {
 
     deinit { timer?.invalidate() }
 
-    func set(awake: Bool, busy: Bool) {
-        timeline.set(awake: awake, busy: busy, at: now)
+    func set(awake: Bool, mood: Int?) {
+        timeline.set(awake: awake, mood: mood, at: now)
         update()
     }
 
-    func showWorkshop(_ show: Bool) {
+    func showPortrait(_ show: Bool) {
         guard show != visible else { return }
         visible = show
         if show { timeline.reveal(at: now) }
         update()
     }
 
-    func launch(manual: Bool) {
-        timeline.launch(manual: manual, at: now)
+    func play(_ event: Event.Kind) {
+        timeline.play(event, at: now)
         update()
     }
 
@@ -119,19 +135,18 @@ final class StationMotion: ObservableObject {
         let next = timeline.sample(at: now, visible: visible, reduced: reduced)
         if next.frame != frame { frame = next.frame }
         let interval = next.interval.map { Double($0) / 1000 }
-        guard timer?.timeInterval != interval else { return }
         timer?.invalidate()
         timer = nil
         guard let interval else { return }
-        let clock = Timer(timeInterval: interval, repeats: true) { [weak self] _ in self?.update() }
+        let clock = Timer(timeInterval: interval, repeats: false) { [weak self] _ in self?.update() }
         clock.fireDate = Date().addingTimeInterval(interval)
-        clock.tolerance = interval * 0.1
+        clock.tolerance = min(interval * 0.1, 0.01)
         RunLoop.main.add(clock, forMode: .common)
         timer = clock
     }
 
     #if STATION_TESTS
-    func freeze(_ sample: WorkshopFrame) {
+    func freeze(_ sample: PortraitFrame) {
         timer?.invalidate()
         timer = nil
         frame = sample

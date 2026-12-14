@@ -22,6 +22,6 @@ const html = asset('index.html')
   .replace(/<script type="module" [^>]*src="\.\/([^"]+)"[^>]*><\/script>/, (_, file) =>
     '<script type="module">' + asset(file).replaceAll('</script', '<\\/script') + '</script>');
 if (/\b(?:src|href)="\.\//.test(html) || !html.includes('data:application/wasm') ||
-    html.match(/data:video\/mp4/g)?.length !== 3) throw Error('Incomplete offline preview');
+    html.match(/data:video\/mp4/g)?.length !== 2) throw Error('Incomplete offline preview');
 mkdirSync('../out', {recursive: true});
 writeFileSync('../out/CAEL-offline.html', html);

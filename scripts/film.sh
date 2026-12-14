@@ -2,8 +2,9 @@
 # A scored 20 s portrait film from original pixel and sound programs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-mkdir -p out
-scratch=$(mktemp -d "$PWD/out/film.XXXXXXXX")
+dest=${CAEL_MEDIA_DIR:-out}
+mkdir -p "$dest"
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/cael-film.XXXXXXXX")
 trap 'rm -rf "$scratch"' EXIT
 c++ -std=c++17 -O2 -Wall -Wextra -Werror tools/art/film.cpp -o "$scratch/render"
 c++ -std=c++17 -O2 -Wall -Wextra -Werror tools/art/score.cpp -o "$scratch/synth"
@@ -14,6 +15,6 @@ test "$(wc -c < "$scratch/score.raw")" -eq 3840000
     -vf 'format=rgb24,scale=1440:2568:flags=neighbor,crop=1440:2560:0:4,scale=1080:1920:flags=area:out_color_matrix=bt709,format=yuv420p' \
     -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
     -c:v libx264 -threads 4 -crf 14 -preset medium -movflags +faststart -c:a aac -b:a 192k \
-    -metadata title="一纸初光 · CAEL" -metadata artist="折叠工坊" "$scratch/First-Light.mp4"
+    -metadata title="一纸初光 · CAEL 4.0" -metadata artist="CAEL" "$scratch/First-Light.mp4"
 ffprobe -loglevel error -show_entries stream=codec_name,duration,width,height,nb_frames "$scratch/First-Light.mp4"
-mv "$scratch/First-Light.mp4" out/First-Light.mp4
+mv "$scratch/First-Light.mp4" "$dest/"

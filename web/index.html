@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#09141e">
-  <title>CAEL 3.1 · 机械折叠工坊</title>
-  <meta name="description" content="来潮汐湾，和 Cael、芽芽打个招呼。送一架纸飞机，看它变成海上的一盏灯。">
+  <title>Cael · 数字分身</title>
+  <meta name="description" content="你好，我是 Cael。来潮汐湾打个招呼，翻开像素名片，送一架纸飞机。">
   <link rel="canonical" href="https://mr-addict.github.io/profile-passport/">
   <link rel="icon" type="image/svg+xml" href="./src/passport.svg">
-  <meta property="og:title" content="CAEL 3.1 · 机械折叠工坊">
-  <meta property="og:description" content="一枚住着海边工坊的像素工牌。点一点，送一架纸飞机给 Cael。">
+  <meta property="og:title" content="Cael · 数字分身">
+  <meta property="og:description" content="你好，我是 Cael。点点工牌和我挥手，翻开名片到 GitHub 找我。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://mr-addict.github.io/profile-passport/">
   <meta property="og:image" content="https://mr-addict.github.io/profile-passport/share.png">
@@ -31,46 +31,62 @@
   <section class="bay" id="bay" aria-label="潮汐湾">
     <canvas id="sea" aria-hidden="true"></canvas>
     <header>
-      <h1><img src="./src/passport.svg" alt="" width="37" height="37"><span>折叠工坊</span><span class="sr"> · CAEL</span></h1>
-      <a href="https://github.com/MR-Addict/profile-passport" class="github" aria-label="GitHub 项目源码"><svg aria-hidden="true"><use href="#github"/></svg><span>GitHub</span></a>
+      <div class="brand"><img src="./src/passport.svg" alt="" width="35" height="35">潮汐湾</div>
+      <a href="https://github.com/MR-Addict" class="github" aria-label="到 GitHub 找 MR-Addict"><svg aria-hidden="true"><use href="#github"/></svg>MR-Addict</a>
     </header>
     <div class="stage">
       <div class="device">
         <div class="strap" aria-hidden="true"><i></i></div>
         <div class="shell">
           <div class="lamps" aria-hidden="true"><i></i><i></i><i></i></div>
-          <button class="key" data-key="1" aria-label="侧键发射纸飞机" disabled></button>
-          <button class="key" data-key="2" aria-label="侧键切换无限工牌" aria-pressed="false" disabled></button>
-          <button class="key" data-key="0" aria-label="侧键打招呼" disabled></button>
+          <button class="key" data-key="0" aria-label="侧键换心情" disabled></button>
+          <button class="key" data-key="1" aria-label="侧键翻名片" disabled></button>
+          <button class="key" data-key="2" aria-label="侧键 OK" disabled></button>
           <button class="screen" aria-label="和 Cael 打招呼" disabled>
-            <img src="/badge.png" width="240" height="320" alt="Cael 戴着耳机坐在海边工作台前，芽芽在一旁陪伴">
+            <img src="/badge.png" width="240" height="320" alt="Cael 和芽芽在潮汐湾向你挥手">
             <canvas id="badge" width="240" height="320" aria-hidden="true"></canvas>
           </button>
           <i class="speaker" aria-hidden="true"></i>
           <i class="screws" aria-hidden="true"></i>
         </div>
       </div>
-      <div class="controls" role="group" aria-label="与工牌互动">
-        <button data-action="0" disabled>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
+      <div class="welcome">
+        <h1>你好，<br>我是 <strong>Cael</strong><svg class="spark" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#ffd679" d="M8 5h3v5h3v3h4v3h-4v3h-3v5H8v-5H5v-3H1v-3h4v-3h3zm10-5h2v3h3v2h-3v3h-2V5h-3V3h3z"/>
+          <path fill="#fffbda" d="M8 12h3v5H8z"/>
+        </svg></h1>
+        <p class="greeting" role="status"><span class="mood">来聊聊</span><span class="line">很高兴在这里遇见你。</span></p>
+        <div class="controls" role="group" aria-label="与 Cael 互动">
+          <button data-action="2" class="primary" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
             <path fill="currentColor" d="M2 2h4v2H2zM0 6h3v2H0zm9-5h2v3H9zm7 4h2v2h2v3h2v3h1v6h-2v2h-3v2h-8v-2H7v-2H5v-2H3v-3H1v-4h4v1h1V9H4V5h4v1h2V4h4v2h2z"/>
             <path fill="#ffbc63" d="M4 12h1v1h2v2h2v-3H8V9H6V7h1v1h2v2h2v2h2V9h-2V6h1v1h2v2h2v2h2V8h1v3h1v3h1v4h-2v2h-3v1h-5v-2H8v-2H6v-2H4z"/>
           </svg>打招呼
-        </button>
-        <button data-action="1" disabled><svg aria-hidden="true"><use href="#plane"/></svg>纸飞机</button>
-        <button data-action="2" aria-pressed="false" disabled>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="currentColor" d="M8 1h8v3h4v2h2v15h-2v2H4v-2H2V6h2V4h4z"/>
-            <path fill="#84d4c5" d="M4 6h16v15H4z"/>
-            <path fill="currentColor" d="M6 8h12v10H6zM10 3h4v2h-4z"/>
-            <path fill="#fff0cf" d="M8 10h8v6H8z"/><path fill="currentColor" d="M10 12h4v2h-4z"/>
-          </svg><span>无限工牌</span>
-        </button>
+          </button>
+          <a class="primary profile" href="https://github.com/MR-Addict" aria-label="打开 MR-Addict 的 GitHub 主页"><svg aria-hidden="true"><use href="#github"/></svg>GitHub</a>
+          <button data-action="1" aria-pressed="false" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#17283a" d="M0 5h2V3h20v2h2v14h-2v2H2v-2H0z"/>
+              <path fill="#82d7c9" d="M2 5h20v14H2z"/><path fill="#fff5c7" d="M2 5h20v2H2zM4 15h7v2H4z"/>
+              <path fill="#17283a" d="M5 9h5v4H5zM4 15h7v2H4zm9-6h7v2h-7zm0 4h5v2h-5z"/>
+            </svg><span>翻名片</span>
+          </button>
+          <button data-action="0" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#19273a" d="M6 1h12v2h3v3h2v12h-2v3h-3v2H6v-2H3v-3H1V6h2V3h3z"/>
+              <path fill="#ffbd67" d="M6 3h12v2h2v2h1v10h-2v2h-2v2H7v-2H5v-2H3V7h1V5h2z"/>
+              <path fill="#19273a" d="M7 8h2v4H7zm8 0h2v4h-2zM7 14h2v2h6v-2h2v2h-2v2H9v-2H7z"/>
+              <path fill="#fff2b5" d="M7 4h9v2H7z"/>
+            </svg>换心情
+          </button>
+        </div>
+        <button class="send" data-action="3" disabled><svg aria-hidden="true"><use href="#plane"/></svg><span>送一架纸飞机</span></button>
+        <a class="source" href="https://github.com/MR-Addict/profile-passport">查看工牌源码 ↗</a>
+        <p class="route" aria-hidden="true"></p>
+        <p class="fallback" role="status">暂时无法互动，往下看短片吧。</p>
       </div>
-      <p class="sr" id="flight-status" role="status"></p>
-      <p class="fallback" role="status">互动暂时无法加载，可以往下看短片。</p>
     </div>
-    <nav class="daylight" aria-label="切换工坊时间">
+    <nav class="daylight" aria-label="切换海湾时间">
       <button data-phase="0" aria-label="清晨" title="清晨" disabled>
         <svg viewBox="0 0 24 24"><path fill="#fff1b0" d="M11 2h2v4h-2zM4 5h2v2H4zm2 2h2v2H6zm12-2h2v2h-2zm-2 2h2v2h-2zM1 12h4v2H1zm18 0h4v2h-4z"/><path fill="#ffc474" d="M6 15v-3h2v-2h2V9h4v1h2v2h2v3z"/><path fill="#ffc3af" d="M2 16h20v2H2zm4 4h12v2H6z"/></svg>
       </button>
@@ -84,29 +100,23 @@
         <svg viewBox="0 0 24 24"><path fill="#daeaff" d="M9 2h4v2h-3v6h2v3h3v2h6v-3h2v4h-2v3h-3v2h-3v1H9v-1H6v-2H4v-3H2V9h2V6h2V4h3z"/><path fill="#ffde85" d="M18 1h1v3h3v1h-3v3h-1V5h-3V4h3zM14 8h2v2h-2z"/></svg>
       </button>
     </nav>
-    <a class="down" href="#story">工牌的故事<svg viewBox="0 0 16 10" aria-hidden="true"><path fill="currentColor" d="M0 0h4v2h2v2h4V2h2V0h4v3h-3v2h-2v2H9v2H7V7H5V5H3V3H0z"/></svg></a>
+    <a class="down" href="#story">看短片<svg viewBox="0 0 16 10" aria-hidden="true"><path fill="currentColor" d="M0 0h4v2h2v2h4V2h2V0h4v3h-3v2h-2v2H9v2H7V7H5V5H3V3H0z"/></svg></a>
   </section>
   <section id="story" aria-labelledby="heading">
     <div class="intro">
       <svg aria-hidden="true"><use href="#plane"/></svg>
-      <h2 id="heading">一架纸飞机，一盏海灯</h2>
-      <p>Cael 和芽芽住在一枚工牌里，窗外就是潮汐湾。</p>
-      <p>每当 Codex 完成一个回合，Mac 菜单栏里的小工坊就弹一下。一架纸飞机从电脑飞来，Cael 接住它，和两只机械臂一起折出小船。三盏灯依次亮起，咔哒一声，船飞进海湾。</p>
-      <p>等到天黑，今天做完的事就亮成了一片灯海。</p>
-      <p>再点一下「无限工牌」，跟着 Cael 潜入珊瑚浅湾，飞过云顶空港，听星环电台发来信号。再点一次就能回家。</p>
+      <h2 id="heading">一枚工牌里的我</h2>
+      <p>戴耳机的是我，头顶长着小叶子的是芽芽。</p>
+      <p>这两段短片，拍下了我们在潮汐湾的一天。</p>
     </div>
     <div class="films">
-      <button data-film="2" aria-label="播放机械折叠工坊短片">
-        <img src="/mechanics.png" width="240" height="142" alt="" loading="lazy">
-        <span class="caption"><strong>机械折叠工坊</strong><small>机械试飞 · 00:20</small></span>
+      <button data-film="0" aria-label="播放工牌的一天">
+        <img src="/reel.png" width="240" height="176" alt="" loading="lazy">
+        <span class="caption"><strong>工牌的一天</strong><small>数字分身 · 00:20</small></span>
       </button>
-      <button data-film="0" aria-label="播放配乐短片《一纸初光》">
-        <img src="/first-light.png" width="240" height="142" alt="" loading="lazy">
+      <button data-film="1" aria-label="播放配乐短片《一纸初光》">
+        <img src="/first-light.png" width="240" height="176" alt="" loading="lazy">
         <span class="caption"><strong>一纸初光</strong><small>配乐短片 · 00:20</small></span>
-      </button>
-      <button data-film="1" aria-label="播放工牌渲染演示">
-        <img src="/reel.png" width="240" height="142" alt="" loading="lazy">
-        <span class="caption"><strong>工坊的一天</strong><small>工牌演示 · 00:36</small></span>
       </button>
     </div>
     <footer>

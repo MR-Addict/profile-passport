@@ -1,4 +1,4 @@
-// Cael / Foldaway Studio. A platform-neutral state machine and strip renderer.
+// Cael / Digital Self. A platform-neutral state machine and strip renderer.
 #include "badge.h"
 #include <algorithm>
 #include <cstdio>
@@ -11,10 +11,10 @@ struct Window {
     int mins = 0, left = -1;
     uint32_t reset = 0;
 };
-enum class Act { none, wave, stretch, letter, portal, breeze, restore, fold, open };
+enum class Act { none, wave, stretch, letter, award, portal, breeze, restore, fold, open };
 enum class Menu { Settings, Bluetooth, Unpair };
 // Shared with the visitor simulator. All cues use elapsed time, never frame counts.
-constexpr uint32_t kLaunchMs = 2300, kSplashMs = 2900;
+constexpr uint32_t kThrowMs = 1100, kPinMs = 1800, kFlipMs = 360;
 constexpr uint32_t kHoldMs = 520, kPortalMs = 8600;
 constexpr int kFirstStop = 1950, kStopMs = 1900, kReturn = kFirstStop + 3 * kStopMs;
 static int portalStage(uint32_t elapsed) {
@@ -44,10 +44,10 @@ struct State {
     bool audio = false, radio = true, online = false, secure = false, redraw = true;
     bool reveal = false, consumed = false, unbind = false;
     Slide table, auxiliary;
-    uint32_t switched = 0, arrived = 0, windAt = 0;
-    int pressure = 0, fleet = 0, destination = 0, energy = 0, cue = 0, greeting = 0;
+    uint32_t switched = 0, flipped = 0, tapped = 0, windAt = 0;
+    int pressure = 0, taps = 0, previousMood = 0, energy = 0, cue = 0, greeting = 0;
     int portalFooter = -1;
-    bool demo = false, awaitingFlight = false, switching = false;
+    bool card = false, flipping = false, switching = false, sendAfterAward = false;
     bool pressedInPortal = false;
     Menu menu = Menu::Settings;
     Act act = Act::none;
@@ -88,7 +88,7 @@ static bool fresh(const Window &w) {
     return s.online && s.sample && epoch() >= s.sample && epoch() - s.sample <= 180 && w.left >= 0 &&
            (!w.reset || w.reset > epoch());
 }
-static int fuel() {
+[[maybe_unused]] static int fuel() {
     int level = -1;
     for (auto &q : s.quota)
         if (fresh(q) && (level < 0 || q.left < level)) level = q.left;
@@ -101,6 +101,7 @@ static int dur(Act a) {
     case Act::stretch:
         return 2000;
     case Act::letter:
+    case Act::award:
         return 3200;
     case Act::portal:
         return kPortalMs;
@@ -119,8 +120,8 @@ static void perform(Act a) {
     s.act = a;
     s.start = s.now;
     s.redraw = true;
-    s.demo = false;
-    s.cue = s.destination = 0;
+    s.cue = s.taps = 0;
+    s.card = s.flipping = s.sendAfterAward = false;
     if (a == Act::wave) s.greeting = int(hash32(s.now) % 3);
     if (a == Act::letter) s.energy = 100;
     if (a == Act::breeze) {
@@ -129,20 +130,23 @@ static void perform(Act a) {
     }
     if (s.audio && a != Act::none && a != Act::breeze) s.sound = a == Act::letter ? 3 : 2;
 }
-static void launch(bool demo) {
-    const int power = s.act == Act::breeze ? s.energy : 100;
-    perform(Act::letter);
-    s.demo = demo;
-    s.energy = power;
+static void turnCard(bool backFace) {
+    perform(Act::none);
+    s.card = backFace;
+    s.flipped = s.now;
+    s.flipping = true;
 }
 static bool canDeliver() {
-    return !screen.dark() && !screen.changing() && !screen.requestsSleep() &&
-           s.page < 0 && !s.reveal && s.code < 0 && s.act != Act::breeze;
+    return !screen.dark() && !screen.changing() && !screen.requestsSleep() && s.page < 0 && !s.reveal &&
+           s.code < 0 && s.act != Act::breeze;
 }
 static void ambient(Act a) {
-    // Finish a real delivery before reflecting another task's state.
-    if (s.act == Act::letter && !s.demo && (a == Act::stretch || a == Act::restore)) return;
-    if (canDeliver() && s.act != Act::portal) perform(a);
+    // Connection and task churn must not turn a visitor's card over or
+    // interrupt a greeting, a pinning ceremony or the hidden journey.
+    if (s.card || s.flipping || s.act == Act::portal || s.act == Act::award || s.act == Act::letter ||
+        s.act == Act::wave)
+        return;
+    if (canDeliver()) perform(a);
 }
 static void offline() {
     if (s.online) {
@@ -174,6 +178,7 @@ static void back() {
 static void settingsChanged(uint32_t before) {
     if (badge_prefs() == before) return;
     if ((before & 3) != (unsigned)s.mood) {
+        s.previousMood = before & 3;
         s.switched = s.now;
         s.switching = true;
     }
@@ -264,7 +269,7 @@ static void choose() {
             s.radio = true;
             badge_link(s.now, 0);
             s.quota[0] = s.quota[1] = {};
-            s.count = s.fleet = 0;
+            s.count = 0;
             s.receivedEpoch = s.sample = 0;
             selectMenu(Menu::Settings, -1);
         }
@@ -394,18 +399,29 @@ void badge_key(uint32_t now, int key, int down) {
     }
     if (s.audio) s.sound = 1;
     if (key == 0) {
-        if (s.act == Act::portal) perform(Act::none);
+        if (s.card)
+            turnCard(false);
+        else if (s.act == Act::portal)
+            perform(Act::none);
         const uint32_t before = badge_prefs();
         s.mood = (s.mood + 1) % 4;
         settingsChanged(before);
     }
     if (key == 1) {
-        // A tap to exit stays an exit if the camera lands or a delivery
-        // takes over between the press and the debounced release.
-        if (!s.pressedInPortal) perform(Act::portal);
-        else if (s.act == Act::portal) perform(Act::none);
+        if (s.pressedInPortal) {
+            if (s.act == Act::portal) perform(Act::none);
+        } else
+            turnCard(!s.card);
     }
-    if (key == 2) perform(Act::wave);
+    if (key == 2) {
+        if (!s.card)
+            perform(Act::wave);
+        else {
+            if (now - s.tapped > 800) s.taps = 0;
+            s.tapped = now;
+            if (++s.taps == 3) perform(Act::portal);
+        }
+    }
 }
 int badge_receive(uint32_t now, const char *p) {
     if (!s.secure || !s.radio || !p) return 0;
@@ -415,11 +431,14 @@ int badge_receive(uint32_t now, const char *p) {
     if (!strncmp(p, "E2,", 3) && p[3] >= '1' && p[3] <= '4' && !p[4]) {
         if (!s.online) return 0;
         if ((p[3] == '1' || p[3] == '3') && canDeliver()) {
-            // A burst shares the same landing. Never rewind or demote a real delivery.
-            if (s.act != Act::letter || now - s.start >= (uint32_t)dur(Act::letter))
-                launch(p[3] == '3');
-            else if (p[3] == '1')
-                s.demo = false;
+            const bool awarding = s.act == Act::award && now - s.start < uint32_t(dur(s.act));
+            if (p[3] == '1') {
+                if (!awarding) perform(Act::award);
+            } else if (awarding) {
+                s.sendAfterAward = true;
+            } else if (s.act != Act::letter || now - s.start >= uint32_t(dur(s.act))) {
+                perform(Act::letter);
+            }
         }
         if (p[3] == '2') ambient(Act::stretch);
         if (p[3] == '4' && s.act != Act::letter) ambient(Act::none);
@@ -465,15 +484,7 @@ int badge_receive(uint32_t now, const char *p) {
     s.active = (int)v[3];
     s.table.set(now, s.active && !s.idle ? 100 : 0);
     s.auxiliary.set(now, s.active > 1 && !s.idle ? 100 : 0);
-    // Station sends the snapshot before E2. Briefly reserve a new berth until
-    // the event arrives, but never remove a boat to simulate a launch.
-    if (reconnect || v[4] < s.count || !canDeliver()) {
-        s.fleet = int(v[4]);
-        s.awaitingFlight = false;
-    } else if (v[4] > s.count) {
-        s.arrived = now;
-        s.awaitingFlight = true;
-    }
+    // Only S2 owns today's total. Neither public animation modifies it.
     s.count = (int)v[4];
     s.sample = (uint32_t)v[5];
     for (int i = 0; i < 2; i++) {
@@ -494,7 +505,7 @@ int badge_tick(uint32_t now, int *y0, int *y1) {
     s.now = now;
     if (s.epoch && now - s.sync >= 1000) {
         uint32_t delta = (now - s.sync) / 1000;
-        if (secondsToday() < (int)delta) s.count = s.fleet = 0;
+        if (secondsToday() < (int)delta) s.count = 0;
         s.epoch += delta;
         s.sync += delta * 1000;
     }
@@ -518,15 +529,21 @@ int badge_tick(uint32_t now, int *y0, int *y1) {
         s.energy = std::max(s.energy, s.pressure / 700);
     }
     if (s.act != Act::none && elapsed >= (uint32_t)dur(s.act)) {
-        if (s.act == Act::breeze) launch(true);
-        else perform(Act::none);
+        if (s.act == Act::breeze) {
+            const int energy = s.energy;
+            perform(Act::letter);
+            s.energy = energy;
+        } else
+            perform(s.sendAfterAward ? Act::letter : Act::none);
         elapsed = 0;
     }
-    if (s.act == Act::letter) {
-        // Lock the trajectory as the boat leaves the rail. Later completions
-        // join the fleet together, without moving this boat's landing point.
-        if (elapsed >= kLaunchMs && !s.destination) s.destination = s.demo || !s.count ? -1 : s.count;
-        int cue = elapsed >= kSplashMs ? 6 : elapsed >= kLaunchMs ? 5 : elapsed >= 1800 ? 4 : 0;
+    if (s.act == Act::letter || s.act == Act::award) {
+        int cue = s.act == Act::letter ? (elapsed >= 2230       ? 6
+                                          : elapsed >= kThrowMs ? 5
+                                                                : 0)
+                                       : (elapsed >= 2290     ? 6
+                                          : elapsed >= kPinMs ? 4
+                                                              : 0);
         if (cue > s.cue && s.audio) s.sound = cue;
         s.cue = cue;
     }
@@ -535,25 +552,35 @@ int badge_tick(uint32_t now, int *y0, int *y1) {
         if (s.audio && stage > s.cue) s.sound = stage == 4 ? 1 : 6 + stage;
         s.cue = stage;
     }
-    if (s.act == Act::letter && !s.demo) s.awaitingFlight = false;
-    if (s.awaitingFlight && now - s.arrived >= 300) s.awaitingFlight = false;
-    if (!s.awaitingFlight && (s.act != Act::letter || s.demo || elapsed >= kSplashMs)) s.fleet = s.count;
+    if (s.flipping && now - s.flipped >= kFlipMs) {
+        s.flipping = false;
+        s.redraw = true;
+    }
+    if (s.taps && now - s.tapped > 800) {
+        s.taps = 0;
+        s.redraw = true;
+    }
     if (s.switching && now - s.switched >= 360) {
         s.switching = false;
         s.redraw = true;
     }
     bool press = s.key >= 0 && !s.consumed;
-    bool moving = s.act != Act::none || (s.active && !s.idle) || s.switching || press ||
-                  (s.table.from != s.table.target && now - s.table.at < 650) ||
+    bool moving = s.flipping || s.act != Act::none || (!s.card && (s.mood == 1 || (s.active && !s.idle))) ||
+                  s.switching || press || (s.table.from != s.table.target && now - s.table.at < 650) ||
                   (s.auxiliary.from != s.auxiliary.target && now - s.auxiliary.at < 650);
-    int delay = s.reveal ? (now - s.held < 900 ? 50 : 250)
-                         : s.page >= 0 || s.code >= 0 ? 250 : moving ? 50 : 125;
-    if ((s.power >= 0 && s.power <= 12)) delay = std::max(delay, s.act == Act::none ? 250 : 100);
+    int delay = s.reveal                     ? (now - s.held < 900 ? 50 : 250)
+                : s.page >= 0 || s.code >= 0 ? 250
+                : moving                     ? 50
+                                             : 125;
+    if (s.power >= 0 && s.power <= 12) {
+        bool interacting = press || s.flipping || s.switching || s.act != Act::none;
+        delay = std::max(delay, interacting ? 100 : 250);
+    }
     if (screen.phase == Dim) delay = std::max(delay, 250);
     if (screen.changing()) delay = s.power >= 0 && s.power <= 12 ? 100 : 50;
     if (!s.redraw && now - s.frame < (uint32_t)delay) return 0;
     if (s.act == Act::breeze) s.wind = std::max(s.wind - 5, s.level);
-    // Animated sky (including night stars) and the entire mechanism fit in 11 strips.
+    // Sky, badge portrait and gestures fit in 11 strips. A pin lights the name below.
     // During a stop the caption is static until the camera reaches it. Keep
     // the last actually rendered stop, so a skipped transition invalidates it.
     int footer = -1;
@@ -563,8 +590,9 @@ int badge_tick(uint32_t now, int *y0, int *y1) {
     }
     bool portalFull = s.act == Act::portal && (footer < 0 || footer != s.portalFooter);
     s.portalFooter = footer;
-    bool full = screen.changing() || s.redraw || s.reveal || s.page >= 0 || s.code >= 0 ||
-                s.switching || portalFull || s.act == Act::open || s.act == Act::restore;
+    bool full = screen.changing() || s.redraw || s.reveal || s.page >= 0 || s.code >= 0 || s.flipping ||
+                s.switching || (s.act == Act::award && elapsed >= kPinMs) || portalFull ||
+                s.act == Act::open || s.act == Act::restore;
     // Keep a fixed cadence through variable SPI and BLE work. Do not chase
     // missed frames after a long stall or when a user input preempts a frame.
     if (s.redraw || now - s.frame >= 2u * delay)

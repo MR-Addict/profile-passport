@@ -296,6 +296,7 @@ static void settings() {
     }
     footer();
 }
+static constexpr Color moodInk[] = {mint, 0xff9554, 0x9cdbff, 0xffcc71};
 static void wordmark() {
     if (bottom <= 219 || top >= 311) return;
     // Each glyph has a staggered chassis, bevel and hot orange shadow.
@@ -309,8 +310,10 @@ static void wordmark() {
         {"1110000000", "1110000000", "1110000000", "1110000000", "1110000000", "1110000000", "1110000000",
          "1110000000", "1111111111", "1111111111"}};
     int sweep = s.act == Act::open ? int(s.now - s.start) * 270 / 1100 - 32 : -80;
-    static constexpr Color enamel[] = {0xfffceb, 0xfff8df, 0xfff3d3, cream, 0xffedc9, 0xffe2b3,
-                                       0xffebc0, 0xffe9c2, 0xffe4b9, 0xffd79d};
+    bool awarded = s.act == Act::award && s.now - s.start >= kPinMs;
+    if (awarded) sweep = actor::tween(-40, 250, int(s.now - s.start), 1920, 2700);
+    static constexpr Color enamel[] = {0xfffceb, 0xfff8df, 0xfff3d3, cream,    0xffedc9,
+                                       0xffe2b3, 0xffebc0, 0xffe9c2, 0xffe4b9, 0xffd79d};
     for (int pass = 0; pass < 3; pass++)
         for (int g = 0; g < 4; g++)
             for (int r = 0; r < 10; r++)
@@ -323,25 +326,23 @@ static void wordmark() {
                             box(x, y + 3, 4, 5, coral);
                         else {
                             bool gleam = mag(x - sweep + r * 2) < 9;
-                            box(x, y, 4, 5, gleam ? 0xffffff : enamel[r]);
+                            Color surface = awarded && mag(x - sweep + r * 2) < 42 ? mint : enamel[r];
+                            box(x, y, 4, 5, gleam ? 0xffffff : surface);
                             if (r == 0 || mark[g][r - 1][j] == '0') box(x, y, 4, 1, 0xfffdec);
                         }
                     }
-    sparkle(200, 251, 7, coral);
-    cut(197, 248, 7, 7, 2, coral);
+    Color status = moodInk[s.mood];
+    sparkle(200, 251, 7, status);
+    cut(197, 248, 7, 7, 2, status);
     box(199, 250, 3, 3, cream);
     static const char *const moods[] = {"来聊聊", "专注中", "暂时离开", "休息一下"};
-    static constexpr Color tint[] = {mint, coral, 0x97b0ca, 0xffc261};
-    int w = s.mood >= 2 ? 80 : 60, x = (240 - w - 18) / 2;
-    int toggle = s.switching ? actor::tween(13, 0, int(s.now - s.switched), 0, 300) : 0;
-    if (toggle) cut(x - 15, 294, 23, 8, 2, 0x203345);
-    cut(x - toggle, 294, 8, 8, 2, tint[s.mood]);
-    box(x + 2 - toggle, 295, 4, 1, cream);
-    han(x + 18, 290, moods[s.mood], cream, 20, false);
-    for (int j = 0; j < 3; j++) {
-        int len = 23 - j * 6 - toggle / 2;
-        Color c = toggle ? tint[s.mood] : 0x365363;
-        box(x - 12 - toggle - len, 294 + j * 4, len, 1, c);
-        box(240 - x + 12, 294 + j * 4, len, 1, c);
+    const int x = s.mood >= 2 ? 81 : 91;
+    int shift = s.switching ? actor::tween(12, 0, int(s.now - s.switched), 0, 320) : 0;
+    cut(44, 285, 152, 26, 8, status);
+    han(x + shift, 290, moods[s.mood], ink, 20, true);
+    for (int d : {-1, 1}) {
+        int cx = 120 + d * (58 - shift);
+        box(cx - 3, 297, 7, 2, ink);
+        box(cx - 1, 295, 3, 6, ink);
     }
 }

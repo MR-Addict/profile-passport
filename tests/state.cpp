@@ -20,7 +20,7 @@ static void timeline() {
     assert(s.active == 2 && s.count == 7 && fuel() == 77 && !fresh(s.quota[1]));
     tick(1200);
     assert(s.act == Act::none);
-    assert(badge_receive(1200, "E2,1") && s.act == Act::letter);
+    assert(badge_receive(1200, "E2,1") && s.act == Act::award);
     tick(4600);
     assert(s.act == Act::none);
     assert(badge_receive(4600, "E2,2") && s.act == Act::stretch);

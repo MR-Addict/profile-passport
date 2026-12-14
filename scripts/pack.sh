@@ -15,9 +15,9 @@ tar -cf - --exclude '.DS_Store' --exclude '.build' --exclude '__pycache__' --exc
   --exclude 'firmware/build' --exclude 'firmware/managed_components' --exclude 'firmware/sdkconfig' \
   .clang-format .gitignore README.md shared tools scripts mac tests firmware \
   docs/{firmware.md,protocol.md,font-license.txt} \
-  docs/media/{badge-scenes,badge-cast,badge-dashboard,badge-settings,station-home,station-connection,mechanics,journey,refresh}.png \
-  docs/media/{First-Light,CAEL,Mechanics,Journey,Refresh}.mp4 | tar -xf - -C "$dest"
-films=(First-Light CAEL Mechanics Journey Refresh)
+  docs/media/{badge-scenes,badge-cast,badge-dashboard,badge-settings,station-home,station-connection,badge-moods,journey}.png \
+  docs/media/{First-Light,CAEL,Journey}.mp4 | tar -xf - -C "$dest"
+films=(First-Light CAEL Journey)
 for film in "${films[@]}"; do test -s "$dest/docs/media/$film.mp4"; done
 test "$(find "$dest" -iname '*.mp4' -type f | wc -l)" -eq "${#films[@]}" || { echo 'Unexpected duplicate video'; exit 1; }
 python3 "$dest/scripts/check-links.py" --root "$dest"

@@ -12,12 +12,13 @@ int main(int argc, char **argv) {
         d.update(1250);
     }
     if (!strcmp(action, "wave")) d.key(1300, 2);
-    if (!strcmp(action, "letter")) {
-        ++d.boats;
+    if (!strcmp(action, "award")) {
+        ++d.completed;
         d.update(1300);
-        badge_receive(1300, "E2,1");
+        if (!badge_receive(1300, "E2,1")) return 1;
     }
-    if (!strcmp(action, "zoom")) d.key(1300, 1);
+    if (!strcmp(action, "letter") && !badge_receive(1300, "E2,3")) return 1;
+    if (!strcmp(action, "card")) d.key(1300, 1);
     if (!strcmp(action, "peek") || !strcmp(action, "dual")) {
         d.dual = !strcmp(action, "dual");
         d.update(1300);
@@ -37,4 +38,5 @@ int main(int argc, char **argv) {
     }
     d.run(target, 1);
     d.write();
+    return std::ferror(stdout) ? 1 : 0;
 }

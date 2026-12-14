@@ -2,7 +2,6 @@ import { Bay } from './bay';
 import wasm from '../generated/studio.wasm?init';
 import short from '../../docs/media/First-Light.mp4?url';
 import reel from '../../docs/media/CAEL.mp4?url';
-import mechanics from '../../docs/media/Mechanics.mp4?url';
 
 interface Studio extends WebAssembly.Exports {
   memory: WebAssembly.Memory;
@@ -11,8 +10,9 @@ interface Studio extends WebAssembly.Exports {
   studio_sync(now: number, epoch: number, offsetMinutes: number): void;
   studio_action(now: number, action: number): void;
   studio_active(): number;
-  studio_boats(): number;
-  studio_ejection(): number;
+  studio_mood(): number;
+  studio_card(): number;
+  studio_throw_age(): number;
   studio_portal_stage(): number;
   studio_tick(now: number): number;
   studio_frame(): number;
@@ -24,11 +24,15 @@ const screen = document.querySelector<HTMLButtonElement>('.screen')!;
 const phases = document.querySelectorAll<HTMLButtonElement>('button[data-phase]');
 const actions = document.querySelectorAll<HTMLButtonElement>('button[data-action]');
 const keys = document.querySelectorAll<HTMLButtonElement>('button[data-key]');
-const portal = actions[2];
-const portalKey = document.querySelector<HTMLButtonElement>('button[data-key="2"]')!;
-const route = ['举起工牌', '珊瑚浅湾', '云顶空港', '星环电台', '返回工坊'];
+const flip = document.querySelector<HTMLButtonElement>('button[data-action="1"]')!;
+const send = document.querySelector<HTMLButtonElement>('button[data-action="3"]')!;
+const moodLabel = document.querySelector<HTMLElement>('.mood')!;
+const line = document.querySelector<HTMLElement>('.line')!;
+const journey = document.querySelector<HTMLElement>('.route')!;
+const moods = ['来聊聊', '专注中', '暂时离开', '休息一下'];
+const lines = ['很高兴在这里遇见你。', '等我敲完这一行。', '让芽芽陪你一会儿。', '一起看会儿海吧。'];
+const route = ['举起工牌', '珊瑚浅湾', '云顶空港', '星环电台', '返回海湾'];
 const device = document.querySelector<HTMLElement>('.device')!;
-const status = document.querySelector<HTMLElement>('#flight-status')!;
 const dialog = document.querySelector('dialog')!;
 const player = dialog.querySelector('video')!;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -36,7 +40,7 @@ const baySection = document.querySelector('#bay')!;
 
 document.querySelectorAll<HTMLButtonElement>('[data-film]').forEach(button => {
   button.onclick = () => {
-    player.src = [short, reel, mechanics][Number(button.dataset.film)];
+    player.src = [reel, short][Number(button.dataset.film)];
     player.setAttribute('aria-label', button.getAttribute('aria-label')!);
     dialog.showModal();
     player.play().catch(() => { /* Native play control remains available. */ });
@@ -58,15 +62,13 @@ async function start() {
   const ctx = document.querySelector<HTMLCanvasElement>('#badge')!.getContext('2d')!;
   const pixels = (ptr: number, height: number) => new Uint8ClampedArray(studio.memory.buffer, ptr, 240 * height * 4);
   const frame = new ImageData(pixels(studio.studio_frame(), 320), 240, 320);
-  const bay = new Bay(document.querySelector<HTMLCanvasElement>('#sea')!);
-  // In reduced motion mode render the already-open workshop on the first tick.
+  const bay = new Bay(document.querySelector<HTMLCanvasElement>('#sea')!, device);
+  // In reduced motion mode render the settled portrait on the first tick.
   let startTime = performance.now() - (reduced.matches ? 1200 : 0);
   let phase = 0, manual: number | null = null;
   let nextSync = 0, nextCoast = 0, active = -2, timer = 0;
-  let waypoint = -1;
+  let waypoint = -1, mood = -1, card = false, settleUntil = 0;
   let visible = true, pausedAt: number | null = null;
-  let boats = studio.studio_boats(), splashAt = -1000;
-  root.dataset.boats = String(boats);
 
   function sync(now: number) {
     const clock = new Date();
@@ -90,14 +92,18 @@ async function start() {
       pausedAt ??= stamp;
       return;
     }
-    // Freeze the current action offscreen. The workshop clock still follows local time.
+    // Freeze the current action offscreen. The badge clock still follows local time.
     if (pausedAt !== null) {
       startTime += stamp - pausedAt;
       pausedAt = null;
     }
     const now = Math.floor(stamp - startTime);
     if (now >= nextSync) sync(now);
-    if (action !== undefined) studio.studio_action(now, action);
+    if (action !== undefined) {
+      studio.studio_action(now, action);
+      // Keep ticking through short transitions even with ambient motion disabled.
+      settleUntil = now + (action === 2 && card ? 850 : 0);
+    }
     const dirty = studio.studio_tick(now);
     if (dirty) {
       const first = dirty >>> 16, end = dirty & 0xffff;
@@ -105,52 +111,38 @@ async function start() {
     }
 
     const current = studio.studio_active();
-    if (active !== current) {
-      active = current;
-      root.dataset.action = String(active);
-      if (active === 1) status.textContent = '纸飞机起飞，正在折成小船。';
-      else if (active >= 0) status.textContent = '';
-      portal.setAttribute('aria-pressed', String(active === 2));
-      portalKey.setAttribute('aria-pressed', String(active === 2));
-      portal.querySelector('span')!.textContent = active === 2 ? '退出穿越' : '无限工牌';
-    }
-    // The shared renderer owns the timeline, including skipped frames and exits.
+    const nextMood = studio.studio_mood(), nextCard = !!studio.studio_card();
     const stage = studio.studio_portal_stage();
-    if (waypoint !== stage) {
+    if (active !== current || nextMood !== mood || nextCard !== card || waypoint !== stage) {
+      active = current;
+      mood = nextMood;
+      card = nextCard;
       waypoint = stage;
-      if (stage >= 0) {
-        portal.style.setProperty('--journey', `${100 * (stage + 1) / route.length}%`);
-        portal.title = stage === 0 ? `${route[stage]}，再按一次返回工坊` : route[stage];
-        status.textContent = portal.title;
-      } else {
-        portal.style.removeProperty('--journey');
-        portal.removeAttribute('title');
-        if (active === -1) status.textContent = '已回到工坊。';
-      }
+      root.dataset.action = String(active);
+      root.dataset.mood = String(mood);
+      root.dataset.card = String(card);
+      const travelling = stage >= 0;
+      moodLabel.textContent = travelling ? '旅行中' : moods[mood];
+      line.textContent = travelling ? route[stage] : card ? '在 GitHub 找我吧。'
+        : active === 2 ? '嗨！我也看到你啦。' : active === 3 ? '让纸飞机替我问好。' : lines[mood];
+      screen.setAttribute('aria-label', travelling ? '结束旅行' : card ? 'Cael 的名片，轻点头像' : '和 Cael 打招呼');
+      flip.setAttribute('aria-pressed', String(card));
+      flip.querySelector('span')!.textContent = travelling ? '回海湾' : card ? '翻回来' : '翻名片';
+      send.querySelector('span')!.textContent = active === 3 ? '纸飞机飞来啦' : '送一架纸飞机';
+      journey.style.setProperty('--journey', `${100 * (stage + 1) / route.length}%`);
     }
-    const age = studio.studio_ejection();
-    if (age >= 0 && !reduced.matches) {
+    const age = studio.studio_throw_age();
+    if (age >= 0 && age < 900 && !reduced.matches) {
       const degrees = -1.8 * Math.sin(age / 93) * (1 - age / 900) ** 2;
       device.style.transform = `rotate(${degrees.toFixed(2)}deg)`;
     } else if (device.style.transform) device.style.removeProperty('transform');
     device.toggleAttribute('data-fired', age >= 0);
-
-    const count = studio.studio_boats();
-    if (boats !== count) {
-      boats = count;
-      root.dataset.boats = String(boats);
-      status.textContent = `小船下水，海湾里有 ${boats} 艘纸船。`;
-      if (!reduced.matches) splashAt = now;
-      nextCoast = 0;
-    }
-    const splash = reduced.matches ? -1 : now - splashAt;
-    const rippling = splash >= 0 && splash < 900;
     if (now >= nextCoast) {
       const time = reduced.matches ? 0 : now;
-      bay.draw(pixels(studio.studio_coast(time), 220), time, phase, boats, splash);
-      nextCoast = now + (reduced.matches ? 10000 : rippling ? 50 : 160);
+      bay.draw(pixels(studio.studio_coast(time), 220), time, phase);
+      nextCoast = now + (reduced.matches ? 10000 : 160);
     }
-    const delay = active >= 0 || rippling ? 50 : reduced.matches ? nextSync - now : 125;
+    const delay = active >= 0 || now < settleUntil ? 50 : reduced.matches ? nextSync - now : 125;
     // Keep the render cost inside the frame budget, never replay a missed frame.
     const spare = delay - (performance.now() - stamp);
     timer = window.setTimeout(update, spare > 0 ? Math.ceil(spare) : delay);
@@ -158,11 +150,18 @@ async function start() {
 
   sync(0);
   update();
-  screen.onclick = () => update(0);
+  screen.onclick = event => {
+    // The perforation separates the interactive card from the QR code and links.
+    if (card && event.detail) {
+      const rect = screen.getBoundingClientRect();
+      if (event.clientY > rect.top + rect.height * 186 / 320) return;
+    }
+    update(waypoint >= 0 ? 1 : 2);
+  };
   screen.disabled = false;
-  actions.forEach((button, i) => {
+  actions.forEach(button => {
     button.disabled = false;
-    button.onclick = () => update(i);
+    button.onclick = () => update(Number(button.dataset.action));
   });
   keys.forEach(button => {
     button.disabled = false;

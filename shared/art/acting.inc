@@ -1,3 +1,32 @@
+// Off-duty poses. Use the same earpiece as the day portrait, but rotate its
+// folding headband in depth as the near hand lifts it free of the hair.
+static constexpr auto liftedCup = [] {
+    Layer<-12, -17, 28, 33> a;
+    for (int v = -17; v <= 15; ++v)
+        for (int u = -12; u <= 15; ++u)
+            a.d(u, v, Ink(phones.data[v + 41][u + 12]));
+    return a;
+}();
+static constexpr auto temple = [] {
+    Layer<4, 9, 31, 49> a;
+    a.p(navy, {{8, 30}, {13, 19}, {27, 10}, {21, 23}, {27, 21}, {19, 32}, {22, 31}, {19, 38}, {9, 40}});
+    a.p(steel, {{10, 28}, {13, 21}, {21, 15}, {16, 23}, {19, 22}, {12, 35}, {13, 27}});
+    a.l(12, 24, 14, 21, blue);
+    a.l(16, 20, 19, 17, denim);
+    a.l(11, 36, 8, 41, steel);
+    a.p(navy, {{8, 47}, {15, 41}, {18, 45}, {16, 51}, {12, 53}, {14, 47}});
+    a.p(mahogany, {{32, 45}, {26, 40}, {21, 41}, {20, 45}, {23, 52}, {28, 55}, {33, 54}});
+    a.p(shade, {{31, 46}, {26, 41}, {22, 42}, {21, 45}, {24, 51}, {29, 54}, {32, 53}});
+    a.p(skin, {{30, 46}, {25, 42}, {22, 43}, {22, 46}, {24, 49}, {27, 51}});
+    a.r(23, 45, 4, 1, coral);
+    a.l(27, 45, 29, 49, toast);
+    a.l(26, 50, 28, 48, coral);
+    a.r(26, 52, 2, 1, light);
+    return a;
+}();
+
+// The three close-up poses share the same wrists as the original sprites.
+constexpr int listen = 10, toss = 11, pin = 12;
 struct Blocking {
     // Local coordinates. Hands are anchored at the wrist, at the cuff seam.
     int faceX = 0, faceY = 0, look = 0, gaze = 0, lid = 0, expression = 0;
@@ -119,6 +148,36 @@ inline Blocking direct(int ms, int pose, int t) {
         a.leftY = a.propY + 4;
         a.raised = 100;
         a.reaching = 100;
+    } else if (pose == listen) {
+        a.gaze = beat > 5150 ? 1 : -1;
+        a.faceX = wave(ms, 4900, 2);
+        a.expression = beat > 4350 && beat < 5130 ? 2 : 0;
+        if (beat > 4550 && beat < 4840) a.lid = 3;
+    } else if (pose == toss) {
+        int lift = tween(0, 100, t, 0, 680) - tween(0, 100, t, 1530, 2130);
+        int flick = tween(0, 100, t, 935, kThrowMs) - tween(0, 100, t, kThrowMs, 1490);
+        a.rightX += lift / 11 + flick / 10;
+        a.rightY -= lift / 5 + flick / 6;
+        a.faceY += lift / 44 - flick / 20;
+        a.gaze = t < 1520 || t > 1920 ? 1 : -1;
+        a.look = t < 920 ? 1 : -1;
+        a.expression = t > 1060 && t < 2850 ? 2 : 0;
+        a.raised = lift;
+        if (t > 2320 && t < 2780) a.lid = 3;
+    } else if (pose == pin) {
+        // Retrieve the chip at the desk, align with the lapel, press home.
+        int fetch = tween(0, 100, t, 400, 850) - tween(0, 100, t, 850, 1670);
+        int press = tween(0, 100, t, 900, 1540) - tween(0, 100, t, 1880, 2240);
+        a.leftX += fetch / 6 - press / 6;
+        a.leftY -= fetch / 22 + press / 7;
+        a.faceY += tween(0, 2, t, 190, 700) - tween(0, 4, t, 1820, 2090) + tween(0, 5, t, 2110, 2370) -
+                   tween(0, 3, t, 2380, 2640);
+        a.gaze = t < 1160 ? 1 : t < 2110 ? -1 : 0;
+        a.look = t < 2050 ? 1 : 0;
+        if (t >= 2100 && t < 2770) {
+            a.lid = 3;
+            a.expression = 2;
+        }
     }
     return a;
 }
@@ -131,13 +190,33 @@ inline void arm(int sx, int sy, int ex, int ey, int wx, int wy, int phase, bool 
         line(ex - 4, ey, ex + 2, ey - 3, palette[orange]);
     }
 }
-inline void drawCael(int x, int y, int ms, int pose, int t, int phase) {
+inline void lapel(int x, int y, bool charged) {
+    cut(x - 6, y - 7, 13, 17, 2, palette[edge]);
+    cut(x - 5, y - 6, 11, 15, 1, charged ? palette[neon] : palette[ivory]);
+    box(x - 4, y - 4, 9, 10, palette[navy]);
+    box(x - 2, y - 7, 5, 2, palette[steel]);
+    box(x - 1, y - 7, 3, 1, palette[sky]);
+    // Tiny portrait, name strip and contact light, just like the real pass.
+    box(x - 2, y - 3, 5, 5, palette[edge]);
+    box(x - 1, y - 2, 4, 3, palette[light]);
+    box(x - 2, y + 1, 5, 2, palette[flame]);
+    box(x - 3, y + 4, 7, 1, palette[ivory]);
+    box(x - 2, y + 7, 5, 1, palette[steel]);
+    if (charged) {
+        box(x - 4, y - 4, 9, 10, palette[jade]);
+        for (int dy : {0, 1}) {
+            line(x - 3, y + dy, x - 1, y + dy + 2, palette[neon]);
+            line(x - 1, y + dy + 2, x + 3, y + dy - 2, palette[neon]);
+        }
+    }
+}
+inline void drawCael(int x, int y, int ms, int pose, int t, int phase, bool closeup = false) {
     Blocking a = direct(ms, pose, t);
     int hx = x + a.faceX, hy = y + a.faceY;
     int rx = x + a.rightX, ry = y + a.rightY, lx = x + a.leftX, ly = y + a.leftY;
     int u = x + a.propX, v = y + a.propY;
     bool stretch = pose == 3, waving = pose == 2 || stretch;
-    bool raised = waving && a.raised > 25;
+    bool raised = (waving && a.raised > 25) || (pose == toss && t >= int(kThrowMs) && t < 1800);
     bool hold = pose >= 4 && pose <= 7;
     bool busy = pose == 1 || pose == 8;
     if (pose == 7) scarf(x, y, ms);
@@ -165,7 +244,8 @@ inline void drawCael(int x, int y, int ms, int pose, int t, int phase) {
     if (stretch) {
         // Slide the cup off the ear and let the band settle behind the collar.
         int lift = tween(0, 100, t, 120, 570) - tween(0, 100, t, 1400, 1880);
-        if (lift < 45) phones.put(hx - lift / 4, hy - lift / 5, phase);
+        if (lift < 45)
+            phones.put(hx - lift / 4, hy - lift / 5, phase);
         else {
             int cy = hy + 40 + (lift - 45) / 2;
             line(hx + 11, cy - 5, hx + 31, cy + 4, palette[edge]);
@@ -175,7 +255,19 @@ inline void drawCael(int x, int y, int ms, int pose, int t, int phase) {
             box(hx + 14, cy - 2, 2, 5, palette[orange]);
             box(hx + 17, cy - 1, 2, 3, palette[glow]);
         }
-    } else phones.put(hx, hy + cushion, phase);
+    } else if (pose == listen || pose == toss || (closeup && pose == 2)) {
+        temple.put(hx, hy, phase);
+        // The near cup slides behind the ear and rests on the collar.
+        int drop = s.switching ? tween(0, 100, int(s.now - s.switched), 0, 340) : 100;
+        if (drop < 40)
+            phones.put(hx - drop / 6, hy, phase);
+        else {
+            int u = hx + 11, v = hy + 45 + (drop - 40) * 16 / 60;
+            line(u - 4, v - 10, hx + 7, hy + 46, palette[edge]);
+            liftedCup.put(u, v, phase);
+        }
+    } else
+        phones.put(hx, hy + cushion, phase);
     if (busy) {
         // Damped cup movement and a working equalizer inside the driver.
         const int heights[3] = {5, 7, 5};
@@ -213,6 +305,7 @@ inline void drawCael(int x, int y, int ms, int pose, int t, int phase) {
             foldPaper(u, v, t, phase);
     }
     shoulder.put(x, y, phase);
+    if (closeup) lapel(x + 40, y + 77, pose == pin && t >= int(kPinMs));
     sleeve(x + 18, y + 89, lx - 3, ly, phase, false);
     line(x + 14, y + 88, x + 21, y + 90, palette[brick]);
     line(x + 15, y + 90, x + 21, y + 91, palette[orange]);
@@ -223,7 +316,9 @@ inline void drawCael(int x, int y, int ms, int pose, int t, int phase) {
     line(lx - 12, ly + 3, lx - 9, ly, palette[peach]);
     cuff.put(lx - 7, ly - 7, phase);
     patch.put(x + 15, y + 72, phase);
-    if (hold && a.reaching > 18) {
+    if (pose == pin && t >= 590 && t < 2010) {
+        grasp.put(lx - 2, ly - 9, phase);
+    } else if (hold && a.reaching > 18) {
         if (pose == 5) {
             cut(lx - 1, ly - 5, 8, 12, 2, palette[mahogany]);
             cut(lx, ly - 4, 7, 10, 2, palette[skin]);

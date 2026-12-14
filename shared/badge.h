@@ -31,7 +31,7 @@ int badge_sleeping(void);
 int badge_power_phase(void); // 0 lit, 1 fading, 2 asleep, 3 waking, 4 dim
 int badge_bluetooth(void);   // 0 off, 1 on
 int badge_mic(void);         // 0 off, 1 capture
-int badge_sound(void);       // consume once. 0 none, 1 click, 2 chirp, 3 plane, 4 charge, 5 release, 6 splash
+int badge_sound(void);       // consume once. 0 none, 1 click, 2 chirp, 3 plane, 4 pin, 5 throw, 6 chime, 7..9 journey
 int badge_unpair(void);      // consume once. 1 delete bonds
 #ifdef __cplusplus
 }

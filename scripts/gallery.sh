@@ -1,23 +1,20 @@
 #!/bin/bash
+# Use --badge for device media only, without starting a macOS test session.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-media=docs/media
-mkdir -p "$media" out
-scripts/contact.sh
-scripts/mechanics.sh
-scripts/journey.sh
-scripts/refresh.sh
+if [[ $# -gt 1 || ( $# -eq 1 && $1 != --badge && $1 != --stills ) ]]; then
+    echo 'Usage: scripts/gallery.sh [--badge | --stills]' >&2
+    exit 2
+fi
+export CAEL_MEDIA_DIR=docs/media
+if [[ ${1-} == --stills ]]; then export CAEL_STILLS_ONLY=1; fi
 scripts/reel.sh
-scripts/film.sh
-mac/test.sh
-cp out/contact.png "$media/badge-scenes.png"
-cp out/mechanics.png "$media/mechanics.png"
-cp out/journey.png "$media/journey.png"
-cp out/refresh.png "$media/refresh.png"
-cp out/cast.png "$media/badge-cast.png"
-cp out/panel.png "$media/badge-dashboard.png"
-cp out/settings.png "$media/badge-settings.png"
-cp mac/.build/station.png "$media/station-home.png"
-cp mac/.build/menu-connection.png "$media/station-connection.png"
-cp out/First-Light.mp4 out/CAEL.mp4 out/Mechanics.mp4 out/Journey.mp4 out/Refresh.mp4 "$media/"
-scripts/rest.sh
+scripts/journey.sh
+if [[ ${1-} != --stills ]]; then scripts/film.sh; fi
+scripts/contact.sh
+if [[ $# -eq 0 ]]; then
+    mac/test.sh
+    cp mac/.build/station.png "$CAEL_MEDIA_DIR/station-home.png"
+    cp mac/.build/menu-connection.png "$CAEL_MEDIA_DIR/station-connection.png"
+    scripts/rest.sh
+fi

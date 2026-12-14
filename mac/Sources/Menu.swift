@@ -1,10 +1,10 @@
 import SwiftUI
 
 private extension Color {
-    static let ink = Color(red: 0.035, green: 0.078, blue: 0.118)
-    static let steel = Color(red: 0.095, green: 0.15, blue: 0.195)
-    static let paper = Color(red: 1, green: 0.941, blue: 0.804)
-    static let mintLight = Color(red: 0.537, green: 0.902, blue: 0.733)
+    static let ink = Color(red: 0.035, green: 0.079, blue: 0.143)
+    static let steel = Color(red: 0.09, green: 0.153, blue: 0.235)
+    static let paper = Color(red: 1, green: 0.949, blue: 0.841)
+    static let mintLight = SocialMood.chat.color
     static let coral = Color(red: 1, green: 0.399, blue: 0.242)
     static let pale = Color(red: 0.598, green: 0.737, blue: 0.779)
 }
@@ -37,7 +37,7 @@ final class StationNavigation: ObservableObject {
 }
 
 enum StationLayout {
-    static let preferred = CGSize(width: 360, height: 454)
+    static let preferred = CGSize(width: 360, height: 502)
 
     static func popover(in visible: CGSize, station: Station? = nil, page: StationPage = .home) -> CGSize {
         var height = preferred.height
@@ -45,7 +45,6 @@ enum StationLayout {
         case .home:
             if let station {
                 if station.snapshot.quota.windows.count > 1 { height += 38 }
-                if station.link.status.count > 14 && !station.link.ready { height += 16 }
                 if station.quotaError != nil { height += 38 }
                 if station.hooks == .pending || station.hooks == .unavailable || station.spoolFailure { height += 26 }
                 if station.link.message != nil { height += 34 }
@@ -102,7 +101,7 @@ private struct Wordmark: View {
                 for (y, row) in rows.enumerated() {
                     for x in 0..<5 where row & (16 >> x) != 0 {
                         let pixel = CGRect(x: start + 2 * x, y: 2 * y, width: 2, height: 2)
-                        context.fill(Path(pixel), with: .color(i < 4 ? .paper : .coral))
+                        context.fill(Path(pixel), with: .color(i < 4 ? .paper : .mintLight))
                     }
                 }
             }
@@ -133,7 +132,7 @@ private struct DeviceSummary: View {
     let name: String
     let report: DeviceReport?
     let status: String
-    var workshop: StationMotion?
+    var motion: StationMotion?
 
     private var battery: String { report?.battery.map { "\($0)%" } ?? "—" }
 
@@ -158,61 +157,73 @@ private struct DeviceSummary: View {
     }
 
     var body: some View {
-        // Leave enough room for a two-line permission or pairing instruction.
-        let wide = workshop != nil && (report != nil || status.count <= 14)
-        HStack(spacing: 10) {
-            if let workshop, wide {
-                MiniWorkshop(motion: workshop)
+        let mood = report.flatMap { SocialMood(rawValue: $0.mood) }
+        let accent = mood?.color ?? Color.pale
+        HStack(spacing: 12) {
+            if let motion {
+                Portrait(motion: motion, mood: mood ?? .away)
                     .saturation(report == nil ? 0.18 : 1)
                     .brightness(report == nil || report?.phase == 2 ? -0.20 : 0)
             } else {
                 Image(nsImage: StationArt.passport).interpolation(.none)
                     .saturation(report == nil ? 0 : 1).accessibilityHidden(true)
             }
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 5) {
-                    Text(name.isEmpty ? "Cael Passport" : name)
-                        .font(.system(size: 15, weight: .bold)).lineLimit(1).truncationMode(.middle)
-                    Spacer(minLength: 0)
-                    if wide { charge }
+            VStack(alignment: .leading, spacing: motion == nil ? 3 : 7) {
+                if motion != nil {
+                    HStack(spacing: 6) {
+                        Text(mood?.title ?? "连接管理")
+                            .font(.system(size: 21, weight: .bold)).lineLimit(1).minimumScaleFactor(0.75)
+                            .foregroundStyle(accent)
+                        Spacer(minLength: 0)
+                        charge
+                    }.padding(.bottom, 1)
+                }
+                if motion == nil || report != nil || status.count <= 14 {
+                    HStack(spacing: 4) {
+                        Text(name.isEmpty ? "Cael Passport" : name)
+                            .font(.system(size: motion == nil ? 15 : 14, weight: .semibold))
+                            .lineLimit(1).truncationMode(.middle)
+                        if motion != nil {
+                            Image(systemName: "chevron.right").font(.caption2.bold()).foregroundStyle(Color.pale)
+                        }
+                    }
                 }
                 HStack(spacing: 5) {
-                    Rectangle().fill(report == nil ? Color.pale : .mintLight).frame(width: 6, height: 6)
-                    Text(status).foregroundStyle(Color.pale).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    Rectangle().fill(report == nil ? Color.pale : .mintLight).frame(width: 5, height: 5)
+                    Text(status).foregroundStyle(Color.pale).lineLimit(motion == nil ? 2 : 4).fixedSize(horizontal: false, vertical: true)
                 }.font(.system(size: 12))
-            }
-            if !wide { charge }
-            if workshop != nil {
-                Image(systemName: "chevron.right").font(.caption2).foregroundStyle(Color.pale)
-            }
+            }.frame(maxWidth: .infinity, alignment: .leading)
+            if motion == nil { charge }
         }
-        .padding(.leading, wide ? 0 : 10).padding(.trailing, 10)
-        .padding(.vertical, wide ? 0 : 9)
-        .background(Color.steel.opacity(0.78))
-        .clipShape(RoundedRectangle(cornerRadius: 9))
+        .padding(.leading, motion == nil ? 10 : 0).padding(.trailing, 12)
+        .padding(.vertical, motion == nil ? 9 : 0)
+        .background(Color.steel.opacity(0.86))
+        .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 }
 
-private struct LaunchLabel: View {
+private struct GreetingLabel: View {
     @ObservedObject var motion: StationMotion
 
     var body: some View {
-        let t = motion.frame.launchMS ?? -1
-        let reduced = motion.frame.reduced
-        let pull = t >= 0 && t < 300 ? t / 35 : 0
-        let fly = min(30, max(0, (t - 300) / 6))
-        let reset = min(20, max(0, (t - 720) / 12))
+        let t = motion.frame.greetingMS ?? -1
+        let queued = motion.frame.greetingQueued
+        let sending = t >= 0
+        let still = motion.frame.reduced
+        let lift = PortraitScene.takeoff
+        let windup = !still && t < lift ? max(0, t - 700) / 50 : 0
+        let fly = still ? 0 : min(34, max(0, t - lift) / 7)
+        let reset = still ? 0 : min(24, max(0, t - 2600) / 12)
         ZStack {
-            Text("发纸飞机").offset(x: 10)
+            Text(sending ? "正在打招呼" : queued ? "问候排队中" : "纸飞机问候").offset(x: 10)
             Image(systemName: "paperplane.fill")
-                .offset(x: CGFloat(-34 - pull + (reset > 0 ? reset - 20 : fly)),
-                        y: CGFloat(reset > 0 ? 20 - reset : -fly))
-                .opacity(t >= 480 && t < 720 ? 0 : 1)
-            if t >= 0 {
+                .offset(x: CGFloat(-36 - windup + (reset > 0 ? reset - 24 : fly)),
+                        y: CGFloat(reset > 0 ? 24 - reset : -fly))
+            if sending {
                 Canvas { context, size in
-                    for i in 0..<4 where reduced || t > i * 65 && t < 870 + i * 45 {
-                        for x in [8 + i * 4, Int(size.width) - 10 - i * 4] {
-                            let stripe = CGRect(x: x, y: 14 - i, width: 2, height: 6 + i * 2)
+                    for i in 0..<3 where still || (t > 200 * i && t < 2200 + i * 120) {
+                        for x in [10 + i * 4, Int(size.width) - 12 - i * 4] {
+                            let stripe = CGRect(x: x, y: 15 - i, width: 2, height: 5 + i * 2)
                             context.fill(Path(stripe), with: .color(.ink.opacity(0.62)))
                         }
                     }
@@ -220,7 +231,8 @@ private struct LaunchLabel: View {
             }
         }
         .frame(maxWidth: .infinity).frame(height: 35).clipped()
-        .accessibilityElement().accessibilityLabel("发纸飞机")
+        .accessibilityElement().accessibilityLabel("纸飞机问候")
+        .accessibilityValue(sending ? "正在播放问候动画" : queued ? "正在等待徽章点亮" : "")
     }
 }
 
@@ -331,7 +343,6 @@ struct MenuView: View {
     let forget: () -> Void
     @ObservedObject var navigation = StationNavigation()
 
-    private let moods = ["来聊聊", "专注中", "暂时离开", "休息一下"]
     private let levels = [10, 22, 42, 68, 100]
     // A pending write never changes the selected value. Device reports do.
     private var report: DeviceReport? { link.ready && !station.paused ? link.report : nil }
@@ -384,40 +395,35 @@ struct MenuView: View {
 
     private var homeSummary: some View {
         Button { navigation.page = .connection } label: {
-            DeviceSummary(name: link.name, report: report, status: status, workshop: station.motion)
+            DeviceSummary(name: link.name, report: report, status: status, motion: station.motion)
         }.buttonStyle(.plain).help("连接管理").accessibilityIdentifier("cael.device")
             .accessibilityLabel("\(link.name)，\(status)，连接管理")
             .accessibilityValue(report?.battery.map { "电量 \($0)%" } ?? "电量未知")
     }
 
     private var mood: some View {
-        HStack {
-            Text("社交状态")
-            Spacer()
-            let index = report?.mood
-            let label = index.flatMap { moods.indices.contains($0) ? moods[$0] : nil }
-            Menu {
-                ForEach(moods.indices, id: \.self) { i in
-                    Button { station.set(.mood, i) } label: {
-                        if i == index { Label(moods[i], systemImage: "checkmark") }
-                        else { Text(moods[i]) }
+        HStack(spacing: 6) {
+            ForEach(SocialMood.allCases, id: \.self) { mood in
+                let selected = mood.rawValue == report?.mood
+                Button { station.set(.mood, mood.rawValue) } label: {
+                    VStack(spacing: 5) {
+                        Image(systemName: mood.symbol).font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(selected ? Color.ink : mood.color).frame(height: 16)
+                        Text(mood.title).font(.system(size: 12, weight: .semibold))
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                            .foregroundStyle(selected ? Color.ink : .paper)
                     }
-                }
-            } label: {
-                HStack(spacing: 7) {
-                    if let index, moods.indices.contains(index) {
-                        let colors: [Color] = [.mintLight, .coral, .pale, .orange]
-                        Rectangle().fill(colors[index]).frame(width: 7, height: 7)
-                    }
-                    Text(label ?? "—").fontWeight(.semibold)
-                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(Color.pale)
-                }.padding(.horizontal, 10).frame(minWidth: 102, minHeight: 26)
-                    .background(Color.steel, in: RoundedRectangle(cornerRadius: 6))
-            }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                .disabled(!canEdit).accessibilityLabel("社交状态")
-                .accessibilityValue(label ?? "未知").accessibilityIdentifier("cael.mood")
-        }.frame(minHeight: 28)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(selected ? mood.color : .steel, in: RoundedRectangle(cornerRadius: 8))
+                    .contentShape(Rectangle())
+                }.buttonStyle(.plain)
+                    .accessibilityLabel(mood.title).accessibilityAddTraits(selected ? .isSelected : [])
+                    .accessibilityIdentifier("cael.mood.\(mood.rawValue)")
+            }
+        }
+        .disabled(!canEdit)
+        .accessibilityElement(children: .contain).accessibilityLabel("社交状态")
+        .accessibilityIdentifier("cael.mood")
     }
 
     private var light: some View {
@@ -467,11 +473,14 @@ struct MenuView: View {
     private var dashboard: some View {
         VStack(alignment: .leading, spacing: 10) {
             homeSummary
-            VStack(spacing: 5) {
-                mood
+            mood
+            VStack(spacing: 7) {
                 light
-                toggle("自动待机", field: .automatic, value: report?.automatic)
-                toggle("提示音", field: .audio, value: report?.audio)
+                HStack(spacing: 18) {
+                    toggle("自动待机", field: .automatic, value: report?.automatic)
+                    Color.pale.opacity(0.25).frame(width: 1, height: 15)
+                    toggle("提示音", field: .audio, value: report?.audio)
+                }
             }.padding(.horizontal, 2)
             feedback
             Rule()
@@ -495,10 +504,14 @@ struct MenuView: View {
                 } label: {
                     Label(standby ? "唤醒工牌" : "立即待机", systemImage: standby ? "sun.max.fill" : "moon.fill")
                 }.buttonStyle(ActionStyle()).disabled(!canEdit)
-                    .accessibilityIdentifier("cael.power")
-                Button { station.send(.manual) } label: {
-                    LaunchLabel(motion: station.motion)
+                    .frame(maxWidth: 124).accessibilityIdentifier("cael.power")
+                Button {
+                    let frame = station.motion.frame
+                    if frame.greetingMS == nil && !frame.greetingQueued { station.send(.manual) }
+                } label: {
+                    GreetingLabel(motion: station.motion)
                 }.buttonStyle(ActionStyle(primary: true)).disabled(!station.canSend)
+                    .help("让工牌上的 Cael 用纸飞机打招呼")
                     .accessibilityIdentifier("cael.plane")
             }
         }.padding(.top, 11)

@@ -1,4 +1,4 @@
-// 一纸初光 / First Light, Folded
+// 一纸初光 / First Light
 // Original 20-second miniature for music box, felt keys, chip and paper.
 // c++ -O2 -std=c++17 tools/art/score.cpp -o out/score
 // out/score > out/score.raw          PCM signed 16-bit LE, stereo, 48000 Hz
@@ -125,13 +125,13 @@ void accompaniment() {
     constexpr int pattern[8] = {0, 1, 3, 2, 1, 0, 2, 3};
     for (const auto &bar : changes) {
         const double a = bar.at * beat, span = bar.beats * beat;
-        const bool ending = bar.at == 28, portal = bar.beats == 3;
+        const bool ending = bar.at == 28, triple = bar.beats == 3;
         bass(a, bar.root, ending ? 1.48 : .53 * span, bar.at == 0 ? .125 : .161);
         if (bar.beats > 2 && !ending) {
             bass(a + span * .61, bar.fifth, .22 * span, .082);
         }
         for (int i = 0; i < 4; ++i)
-            halo(a + .018 * i, bar.notes[i], ending ? 1.85 : span, portal ? .054 : .043, seats[i]);
+            halo(a + .018 * i, bar.notes[i], ending ? 1.85 : span, triple ? .054 : .043, seats[i]);
         for (int i = 0; i < bar.beats * 2; ++i) {
             if (ending && i >= 4) break;
             if (i == 3 && bar.at == 8) continue; // a breath for the paper catch
@@ -140,12 +140,12 @@ void accompaniment() {
             double start = a + (ending ? .118 : beat / 2) * i + delay;
             felt(start, bar.notes[k] - (i == 0 ? 12 : 0), ending ? 1.34 : .67,
                  i % 2 ? .064 : .084, seats[k] * .61);
-            if (portal && i % 2) chip(start, bar.notes[k] + 12, .12, .026, -seats[k]);
+            if (triple && i % 2) chip(start, bar.notes[k] + 12, .12, .026, -seats[k]);
         }
     }
 }
 void melody() {
-    // The four notes F# A E D are the signature. The three journeys move
+    // The four notes F# A E D are the signature. The closing bars move
     // this shape upwards by step, switching from four to three beats per bar.
     struct Note { double at; int key; double length, level; };
     constexpr Note line[] = {
@@ -240,12 +240,9 @@ void drop(double time, double from, double to, double length, double amp, double
         return ramp(t / .004) * std::sin(phase) * std::exp(-k * t);
     });
 }
-void portal(double time, int note, int kind) {
-    const bool under = kind == 1;
-    const double sign = under ? -1. : 1.;
-    air(time - .56, .92, under ? .15 : .108, -.57 * sign, 1.08 * sign, under ? .058 : .2);
-    // A reversed fifth opens just before each crossing, then melts into a
-    // different chord. The underwater pass leaves only the lower partials.
+void chime(double time, int note, double sign) {
+    air(time - .56, .92, .108, -.57 * sign, 1.08 * sign, .2);
+    // A reversed fifth opens just before each contact, then melts into a chord.
     for (int i = 0; i < 2; ++i) {
         const double w = tau * hz(note + 7 * i);
         play(time - .48, .54, .052 - i * .013, sign * (.45 - i * .79), .62,
@@ -256,14 +253,8 @@ void portal(double time, int note, int kind) {
             });
     }
     drop(time + .012, 156, 72, .33, .067, .03);
-    if (under) {
-        for (int i = 0; i < 8; ++i)
-            drop(time + .075 + .135 * i + .047 * noise(), 345 + 102 * noise(),
-                 715 + 208 * noise(), .15, .035 + .01 * noise(), .56 * noise());
-    } else {
-        tine(time + .09, note + 19, .46, .046, -.66 * sign);
-        tine(time + .22, note + 24, .61, .034, .68 * sign);
-    }
+    tine(time + .09, note + 19, .46, .046, -.66 * sign);
+    tine(time + .22, note + 24, .61, .034, .68 * sign);
 }
 void effects() {
     // Uneven key press/release pairs, then a lower, heavier return key.
@@ -277,20 +268,26 @@ void effects() {
     air(3.58, 1.65, .111, .64, -1.1, .11);
     air(4.70, .54, .104, -.64, .92, .27);
     drop(5., 634, 247, .155, .076, -.15);
-    paper(5.84, .156, .167, .175);
-    key(5.905, .073, .14, 302);
-    paper(6.06, .178, .125, -.16);
-    paper(6.38, .201, .138, .055);
-    paper(6.79, .234, .108, -.17);
-    air(7.17, .69, .121, .04, .47, .17);
-    drop(7.30, 157, 375, .23, .093, .02);
-    drop(7.386, 427, 818, .124, .056, .18);
-    drop(7.521, 325, 651, .131, .04, .34);
+    // A page flick, a looping flight, then the answering wave.
+    paper(5.34, .156, .167, .175);
+    paper(5.86, .178, .125, -.16);
+    air(6.04, .69, .121, .04, .47, .17);
+    chip(6.10, 83, .13, .073, .29, -.32);
+    air(6.54, .83, .10, .55, -1.10, .19);
+    tine(7.24, 86, .16, .076, -.24);
+    tine(7.40, 90, .31, .062, .36);
     drop(8.296, 420, 986, .084, .041, .25);
     air(8.89, 1.32, .069, .33, -.80, .063);
-    portal(17 * beat, 57, 0);
-    portal(20 * beat, 55, 1);
-    portal(23 * beat, 57, 2);
+    // The card turns twice. The lapel contact clicks before the high chimes.
+    chime(10.68, 57, 1.);
+    paper(10.58, .24, .068, .21);
+    paper(12.27, .24, .069, -.18);
+    air(12.19, .41, .071, .32, -.58, .12);
+    key(13.61, .071, .14, 322);
+    chime(14.80, 57, -1.);
+    key(14.80, .099, .07, 518);
+    tine(15.29, 93, .59, .073, -.16);
+    tine(15.39, 97, .64, .066, .24);
     air(16.29, .51, .051, -.54, .47, .147);
     paper(17.63, .24, .052, -.06);
 }

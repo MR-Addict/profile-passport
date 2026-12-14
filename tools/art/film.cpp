@@ -59,7 +59,7 @@ void sky(int ms, double lift) {
     if (dy > H) return;
     stage(twilightFrame);
     bottom = 220;
-    sea(2, ms, 3);
+    sea(2, ms, 0);
     stage(scene);
     for (int y = 0; y < std::min(115 + dy, H); y++) {
         int a = cap(255 - (115 + dy - y) * 2, 0, 255);
@@ -97,7 +97,7 @@ void sky(int ms, double lift) {
         }
     }
     center(71 + dy, "C A E L", cream, 3);
-    lettering(u"折叠工坊", 99 + dy, 24, gold, true);
+    lettering(u"一纸初光", 99 + dy, 24, gold, true);
 }
 void mac(int ms, double lift) {
     int y = 184 + std::lround(745 * lift);
@@ -132,7 +132,7 @@ void mac(int ms, double lift) {
     cut(32, y + 26, 176, 94, 4, ink);
     for (int j = 0; j < 3; j++)
         oval(40 + j * 7, y + 34, 2, 2, j == 0 ? coral : j == 1 ? gold : mint);
-    center(y + 32, "CODEX", pale);
+    center(y + 32, "PAPER PLANE", pale);
     box(32, y + 41, 176, 1, 0x243451);
     bool done = ms >= 2350;
     label(41, y + 50, ">", coral, 2);
@@ -151,7 +151,7 @@ void mac(int ms, double lift) {
     if (done) {
         line(43, y + 107, 46, y + 110, mint);
         line(46, y + 110, 53, y + 103, mint);
-        label(60, y + 104, "DONE", mint);
+        label(60, y + 104, "SENT", mint);
     } else {
         label(41, y + 104, "...", pale);
     }
@@ -288,17 +288,17 @@ void passport(const Demo &d, int ms, double rise) {
     }
     if (w < 160) {
         int lx = dx - 5 * w / glass, ly = dy + 270 * w / glass;
-        label(lx, ly, "FOLDAWAY STUDIO", mint);
-        label(lx, ly + 13, "01  /  TIDAL BAY", 0x8895a0);
+        label(lx, ly, "CAEL PASSPORT", mint);
+        label(lx, ly + 13, "04  /  FIRST LIGHT", 0x8895a0);
     }
     if (ms > 17650) {
         int y = 344 + int(24 * (1 - ease(17650, 18170, ms)));
         box(0, y - 9, 240, 92, ink);
         for (int a : {21, 219})
             sparkle(a, y + 9, 3 + wave(ms, 1500, 1), coral);
-        if (ms > 17765) lettering(u"一纸初光，", y, 23, cream);
-        if (ms > 18100) lettering(u"顺流去吧。", y + 22, 23, cream);
-        if (ms > 18300) center(y + 52, "CAEL  /  2026.12.14", gold);
+        if (ms > 17765) lettering(u"一纸初光", y, 23, cream);
+        if (ms > 18100) center(y + 24, "FIRST LIGHT", mint, 2);
+        if (ms > 18300) center(y + 52, "CAEL  /  04", gold);
     }
 }
 struct Point {
@@ -346,30 +346,32 @@ uint16_t dissolve(uint16_t a, uint16_t b, unsigned t) {
                     (((a & 0x07e0) * f + (b & 0x07e0) * t) >> 8 & 0x07e0));
 }
 void shot(Demo &d, int ms) {
-    if (ms == 5000) {
-        d.jobs = 0;
-        d.boats = 1;
+    // A greeting, followed later by a separate work completion.
+    if (ms == 5000 && !badge_receive(ms, "E2,3")) std::abort();
+    if (ms == 8300) d.key(ms, 2);
+    if (ms >= 9000 && ms < 9970) {
+        // Render the two sides of the lighthouse wipe at the same instant.
+        d.hour = 17;
         d.update(ms);
-        badge_receive(ms, "E2,1");
-    }
-    if (ms == 9000) {
+        d.run(ms, 1);
+        std::copy_n(d.frame, 240 * 320, twilightFrame.data());
         d.hour = 22;
         d.update(ms);
     }
-    if (ms == 10500) d.key(ms, 1);
-    // Fit the complete trip to the original score. The uncut interactive
-    // version runs at device speed in Journey.mp4.
-    if (ms >= 10500 && ms <= 16200) s.start = 10500 - (ms - 10500) * 2900 / 5700;
+    if (ms == 10500 || ms == 12200) d.key(ms, 1);
+    if (ms == 13000) {
+        d.jobs = 0;
+        ++d.completed;
+        d.update(ms);
+        if (!badge_receive(ms, "E2,1")) std::abort();
+    }
     if (ms == 16400) d.key(ms, 2);
     // For the film, render every sample at 30 Hz including quiet poses.
     d.run(ms, 1);
+    if ((ms == 6100 && (s.act != Act::letter || s.count)) || (ms == 11500 && !s.card) ||
+        (ms == 14400 && (s.act != Act::award || s.count != 1))) std::abort();
     if (ms >= 9000 && ms < 9970) {
         // Wipe to night like a sweep of the lighthouse beam.
-        auto orig = s.epoch;
-        s.epoch -= 5 * 3600;
-        stage(twilightFrame);
-        badge_render(twilightFrame.data(), 0, 320);
-        s.epoch = orig;
         for (int i = 0; i < 320 * 240; i++) {
             int x = i % 240, y = i / 240;
             int v = (ms - 9000) * 3 / 8 - x - y / 4;
@@ -406,7 +408,7 @@ int main() {
     Demo d;
     d.hour = 17;
     d.jobs = 1;
-    d.boats = 0;
+    d.completed = 0;
     d.init();
     hardware();
     for (int frame = 0; frame < 600; frame++) {

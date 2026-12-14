@@ -6,6 +6,7 @@ import SwiftUI
 @MainActor
 func menuLayoutTests() throws {
     motionTests()
+    portraitTests()
     let station = Station()
     let now = Int(Date().timeIntervalSince1970)
     let week = QuotaWindow(minutes: 10080, remaining: 83, reset: now + 369_000)
@@ -57,16 +58,34 @@ func menuLayoutTests() throws {
     station.apply(.success(Quota(sampled: now, windows: [week, short])))
     station.simulateSession()
     station.link.simulateReport(device)
-    var demo = WorkshopTimeline()
-    demo.set(awake: true, busy: true, at: 0)
+    var demo = PortraitTimeline()
+    for mood in SocialMood.allCases {
+        device.mood = mood.rawValue
+        station.link.simulateReport(device)
+        demo.set(awake: true, mood: mood.rawValue, at: 0)
+        station.motion.freeze(demo.sample(at: 500, visible: true, reduced: false).frame)
+        try capture(mood == .chat ? "station" : "menu-\(mood)")
+    }
+    device.mood = SocialMood.chat.rawValue
+    station.link.simulateReport(device)
+    demo.set(awake: true, mood: device.mood, at: 0)
+    let size = StationLayout.popover(in: NSSize(width: 1280, height: 768), station: station)
+    for (name, event, ms) in [("menu-greeting", Event.Kind.manual, 850),
+                              ("menu-takeoff", .manual, 1350), ("menu-chip", .finished, 2200)] {
+        var scene = demo
+        scene.play(event, at: 500)
+        station.motion.freeze(scene.sample(at: 500 + ms, visible: true, reduced: false).frame)
+        precondition(StationLayout.popover(in: NSSize(width: 1280, height: 768), station: station) == size)
+        try capture(name)
+    }
     station.motion.freeze(demo.sample(at: 500, visible: true, reduced: false).frame)
-    try capture("station")
     if CommandLine.arguments.contains("--motion-preview") {
-        for frame in 0..<108 {
-            if frame == 32 { demo.launch(manual: true, at: 1600) }
+        for frame in 0..<160 {
+            if frame == 16 { demo.play(.manual, at: 800) }
+            if frame == 88 { demo.play(.finished, at: 4400) }
             let sample = demo.sample(at: frame * 50, visible: true, reduced: false).frame
             station.motion.freeze(sample)
-            try capture(String(format: "workshop-%03d", frame))
+            try capture(String(format: "portrait-%03d", frame))
             let image = StationArt.icon(sample.icon)
             let bitmap = NSBitmapImageRep(data: image.tiffRepresentation!)!
             let path = URL(fileURLWithPath: String(format: ".build/icon-%03d.png", frame))
@@ -174,8 +193,8 @@ private func popoverTests(_ station: Station) {
 
 @MainActor
 private func motionTests() {
-    var track = WorkshopTimeline()
-    func frame(_ ms: Int, visible: Bool = true, reduced: Bool = false) -> WorkshopFrame {
+    var track = PortraitTimeline()
+    func frame(_ ms: Int, visible: Bool = true, reduced: Bool = false) -> PortraitFrame {
         track.sample(at: ms, visible: visible, reduced: reduced).frame
     }
     var masks = Set<Data>()
@@ -184,46 +203,93 @@ private func motionTests() {
         precondition(icon.isTemplate && icon.size == NSSize(width: 20, height: 18))
         precondition(masks.insert(icon.tiffRepresentation!).inserted)
     }
-    track.launch(manual: true, at: 0)
-    precondition(frame(1) == WorkshopFrame())
-    track.set(awake: true, busy: false, at: 0)
-    precondition(frame(120).icon == .half && frame(250).icon == .spring)
-    precondition(frame(500).icon == .ready && track.sample(at: 500, visible: true, reduced: false).interval == nil)
-    track.set(awake: true, busy: true, at: 500)
-    precondition(frame(500).icon == .right && frame(1000).icon == .left)
-    precondition(frame(500, reduced: true) == frame(750, reduced: true))
-    precondition(track.sample(at: 750, visible: true, reduced: true).interval == nil)
-    track.launch(manual: true, at: 1000)
-    precondition(frame(1000).icon == .pressed && frame(1225).icon == .spark)
-    precondition(frame(1150).launchMS == 150 && frame(2050).launchMS == nil)
-    precondition(frame(1150, reduced: true) == frame(1850, reduced: true))
-    precondition(frame(1150, visible: false).flightMS == nil)
-    for ms in [0, 899, 900, 1799, 1800, 2299, 2300, 2899, 2900, 3199] {
-        precondition(frame(1000 + ms).flightMS == ms)
+
+    track.play(.manual, at: 0)
+    precondition(frame(1) == PortraitFrame())
+    for mood in SocialMood.allCases {
+        track.set(awake: true, mood: mood.rawValue, at: 10)
+        precondition(frame(20, reduced: true).icon == mood.pose)
+        precondition(frame(500).icon == mood.pose)
+        precondition(track.sample(at: 500, visible: true, reduced: false).interval == nil)
     }
-    precondition(frame(4200).flightMS == nil)
-    track.launch(manual: false, at: 4300)
-    precondition(frame(4600).launchMS == nil && frame(4600).flightMS == 300)
-    track.set(awake: false, busy: true, at: 4800)
-    precondition(frame(4800) == WorkshopFrame())
-    precondition(track.sample(at: 4800, visible: true, reduced: false).interval == nil)
-    track.set(awake: true, busy: false, at: 5000)
-    precondition(frame(5100).flightMS == nil)
+    track.set(awake: true, mood: 0, at: 500)
+    precondition(frame(550).icon == .blink && frame(650).icon == .wink)
+    precondition(frame(650, reduced: true).revealMS == nil && frame(650, visible: false).revealMS == nil)
+    precondition(frame(650).revealMS == 150 && frame(900).revealMS == nil)
+    precondition(frame(900).icon == .chat)
+    track.play(.started, at: 900)
+    track.play(.interrupted, at: 950)
+    precondition(frame(950).scene == nil)
+
+    track.play(.manual, at: 1000)
+    precondition(frame(1000).icon == .wink)
+    precondition(frame(1000).greetingMS == 0)
+    precondition(frame(1150, visible: false).scene == nil)
+    precondition(track.sample(at: 1150, visible: false, reduced: false).interval == 950)
+    precondition(frame(1150, reduced: true) == frame(1850, reduced: true))
+    precondition(track.sample(at: 1850, visible: true, reduced: true).interval == 2350)
+    track.play(.manual, at: 2000)
+    precondition(frame(2099).icon == .wink && frame(2100).icon == .plane)
+    precondition(frame(4199).greetingMS == 3199 && frame(4200).scene == nil)
+
+    track.play(.manual, at: 4300)
+    track.play(.finished, at: 4500)
+    track.play(.finished, at: 4900)
+    precondition(frame(5000).greetingMS == nil && frame(5000).scene == PortraitScene(event: .finished, ms: 500))
+    precondition(frame(6299).icon == .focus && frame(6300).icon == .chip)
+    precondition(frame(6350, reduced: true).greetingMS == nil)
+    track.play(.manual, at: 6500)
+    track.play(.manual, at: 7000)
+    precondition(frame(7699).greetingQueued && frame(7699).icon == .chip)
+    precondition(!frame(7700).greetingQueued && frame(7700).greetingMS == 0)
+    precondition(frame(10899).greetingMS == 3199 && frame(10900).scene == nil)
+
+    track.play(.finished, at: 11000)
+    track.play(.manual, at: 11500)
+    track.set(awake: false, mood: 1, at: 12000)
+    precondition(frame(12000) == PortraitFrame())
+    precondition(track.sample(at: 12000, visible: true, reduced: false).interval == nil)
+    track.set(awake: true, mood: 1, at: 13000)
+    precondition(frame(14200).icon == .focus && frame(14200).scene == nil)
 
     var queue = Outbox()
     for _ in 0..<64 { precondition(queue.post(.manual)) }
     precondition(!queue.post(.manual))
     let station = Station()
     station.simulateSession()
-    station.motion.showWorkshop(true)
+    station.motion.showPortrait(true)
     let before = station.snapshot
     station.send(.manual)
-    precondition(station.motion.frame.manual && station.snapshot == before)
+    precondition(station.motion.frame.greetingMS != nil && station.snapshot == before)
+    station.send(.finished)
+    precondition(station.motion.frame.scene?.event == .finished && station.motion.frame.greetingMS == nil)
     station.link.simulateReport(DeviceReport(phase: 2))
     station.send(.manual)
-    precondition(!station.canSend && station.motion.frame == WorkshopFrame())
+    precondition(!station.canSend && station.motion.frame == PortraitFrame())
     station.link.simulateReport(nil)
     station.send(.manual)
-    precondition(!station.canSend && station.motion.frame == WorkshopFrame())
-    print("PASS template masks, mechanical deployment, work cycle, launch, reduced motion, standby and cancellation")
+    precondition(!station.canSend && station.motion.frame == PortraitFrame())
+    print("PASS avatar template masks, four social moods, plane timing, badge priority, reduced motion and standby")
+}
+
+
+@MainActor
+private func portraitTests() {
+    var images = Set<Data>()
+    func check(_ mood: SocialMood, _ frame: PortraitFrame) {
+        let image = PortraitRaster.image(mood: mood, frame: frame)
+        precondition(!image.shouldInterpolate && image.width == 240 && image.height == 212)
+        precondition(images.insert(image.dataProvider!.data! as Data).inserted)
+        if frame.scene == nil && frame.revealMS == nil {
+            precondition(PortraitRaster.image(mood: mood, frame: frame) === image)
+        }
+    }
+    for mood in SocialMood.allCases { check(mood, PortraitFrame()) }
+    check(.chat, PortraitFrame(revealMS: 250))
+    for event in [Event.Kind.manual, .finished] {
+        for ms in [850, 1100, 1450, 2200, 2600] {
+            check(.chat, PortraitFrame(scene: PortraitScene(event: event, ms: ms)))
+        }
+    }
+    print("PASS shared pixel portraits, cached idle poses, blink, greeting, chip and badge frames")
 }

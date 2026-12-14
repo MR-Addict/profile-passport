@@ -1,30 +1,3 @@
-// Off-duty poses. Use the same earpiece as the day portrait, but rotate its
-// folding headband in depth as the near hand lifts it free of the hair.
-static constexpr auto liftedCup = [] {
-    Layer<-12, -17, 28, 33> a;
-    for (int v = -17; v <= 15; ++v)
-        for (int u = -12; u <= 15; ++u)
-            a.d(u, v, Ink(phones.data[v + 41][u + 12]));
-    return a;
-}();
-static constexpr auto temple = [] {
-    Layer<4, 9, 31, 49> a;
-    a.p(navy, {{8, 30}, {13, 19}, {27, 10}, {21, 23}, {27, 21}, {19, 32}, {22, 31}, {19, 38}, {9, 40}});
-    a.p(steel, {{10, 28}, {13, 21}, {21, 15}, {16, 23}, {19, 22}, {12, 35}, {13, 27}});
-    a.l(12, 24, 14, 21, blue);
-    a.l(16, 20, 19, 17, denim);
-    a.l(11, 36, 8, 41, steel);
-    a.p(navy, {{8, 47}, {15, 41}, {18, 45}, {16, 51}, {12, 53}, {14, 47}});
-    a.p(mahogany, {{32, 45}, {26, 40}, {21, 41}, {20, 45}, {23, 52}, {28, 55}, {33, 54}});
-    a.p(shade, {{31, 46}, {26, 41}, {22, 42}, {21, 45}, {24, 51}, {29, 54}, {32, 53}});
-    a.p(skin, {{30, 46}, {25, 42}, {22, 43}, {22, 46}, {24, 49}, {27, 51}});
-    a.r(23, 45, 4, 1, coral);
-    a.l(27, 45, 29, 49, toast);
-    a.l(26, 50, 28, 48, coral);
-    a.r(26, 52, 2, 1, light);
-    return a;
-}();
-
 inline void headband(int x, int y, int p) {
     if (bottom <= y - 44 || top >= y + 15) return;
     // The far pad turns edge-on as the headset is folded and set down.
@@ -60,8 +33,9 @@ inline void restCael(int x, int y, int ms, int pose, int phase, int p, bool waki
     int hx = x + tween(a.faceX, 0, p, 5, 138) + tween(0, 6, p, 305, 480) + tween(0, 6, p, 562, 758);
     int hy = y + tween(a.faceY, 0, p, 15, 130) + tween(0, 4, p, 206, 344) - tween(0, 3, p, 344, 505) +
              tween(0, 22, p, 515, 749);
-    int earX = x + 17 - tween(0, 9, p, 188, 259) - tween(0, 15, p, 236, 340) + tween(0, 8, p, 380, 530);
-    int earY = y + 44 - tween(0, 24, p, 206, 328) + tween(0, 68, p, 342, 522);
+    int earX = x + (pose == listen ? 11 : 17) - tween(0, 9, p, 188, 259) - tween(0, 15, p, 236, 340) +
+               tween(0, 8, p, 380, 530);
+    int earY = y + (pose == listen ? 61 : 44) - tween(0, 24, p, 206, 328) + tween(0, 68, p, 342, 522);
     int rx = x + tween(a.rightX, 68, p, 20, 150) + tween(0, 9, p, 150, 245) - tween(0, 12, p, 341, 545);
     int ry = y + tween(a.rightY, 88, p, 20, 115) - tween(0, 35, p, 115, 238) + tween(0, 34, p, 264, 490);
     int lx = tween(x + a.leftX, earX - 3, p, 40, 186);
@@ -96,14 +70,14 @@ inline void restCael(int x, int y, int ms, int pose, int phase, int p, bool waki
     }
     if (p > 196) headband(earX, earY, p);
     portrait.put(hx, hy, phase);
-    if (p > 185) temple.put(hx, hy, phase);
+    if (p > 185 || pose == listen) temple.put(hx, hy, phase);
     int lid = p < 60 ? a.lid : p < 205 ? 0 : p < 260 ? 1 : p < 362 ? 2 : p < 439 ? 0 : p < 503 ? 1 : 2;
     if (waking && p > 489 && p < 598) lid = 1;
     int look = p < 115 ? a.look : p < 270 ? -1 : p < 500 ? 1 : 2;
     int expression = p < 85 ? a.expression : p > 398 && p < 570 ? 3 : 0;
     features(hx, hy, p < 50 ? a.gaze : p < 550 ? -1 : 0, look, lid, expression);
     fringe.put(hx, hy, phase);
-    if (p <= 196)
+    if (p <= 196 && pose != listen)
         phones.put(hx, hy, phase);
     else
         liftedCup.put(earX, earY, phase);
@@ -112,6 +86,7 @@ inline void restCael(int x, int y, int ms, int pose, int phase, int p, bool waki
         shoulder.put(x, y, phase);
     else
         sleeve(x + 22, y + 74, elbowX, elbowY, phase, false);
+    lapel(x + 40, y + 77, false);
     sleeve(elbowX, elbowY, lx - 3, ly, phase, false);
     patch.put(x + 15 + (elbowX - x - 18) / 2, y + 72 + (elbowY - y - 89) / 2, phase);
     cuff.put(lx - 7, ly - 7, phase);

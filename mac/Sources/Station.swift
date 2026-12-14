@@ -192,7 +192,7 @@ final class Station: NSObject, ObservableObject {
             // chime while asleep. The first authenticated report forces a fresh pair.
             if canControl { link.send(hint.line + "\n" + state.line(at: now)) }
         }
-        motion.set(awake: canSend, busy: state.active > 0)
+        motion.set(awake: canSend, mood: link.report?.mood)
     }
 
     var canSend: Bool {
@@ -201,9 +201,9 @@ final class Station: NSObject, ObservableObject {
     }
 
     func send(_ event: Event.Kind) {
-        // The local launch starts when queued. E2 has no delivery receipt.
+        // Local feedback starts when queued. E2 has no delivery receipt.
         guard canSend, link.post(event) else { return }
-        if event == .finished || event == .manual { motion.launch(manual: event == .manual) }
+        motion.play(event)
     }
 
     func togglePause() {
@@ -258,7 +258,7 @@ final class Station: NSObject, ObservableObject {
         paused = false
         link.onChange = { [weak self] in
             guard let self else { return }
-            self.motion.set(awake: self.canSend, busy: self.snapshot.active > 0)
+            self.motion.set(awake: self.canSend, mood: self.link.report?.mood)
         }
         link.simulateReport(DeviceReport(battery: 86, light: 2, brightness: 42, automatic: true, offlineMinutes: 10))
         snapshot.active = 2
@@ -266,7 +266,7 @@ final class Station: NSObject, ObservableObject {
         snapshot.presence = .working
         powerStatus = "空闲 · 30:00 后待机"
         standby = false
-        motion.set(awake: canSend, busy: snapshot.active > 0)
+        motion.set(awake: canSend, mood: link.report?.mood)
     }
 
     func simulatePending() {

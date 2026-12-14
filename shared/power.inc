@@ -72,6 +72,8 @@ struct Display {
                 s.consumed = true;
                 s.sound = s.wind = 0;
                 s.act = Act::none;
+                s.taps = 0;
+                s.card = s.flipping = s.sendAfterAward = false;
                 change(privateScreen ? Sleeping : Fading);
             }
             if (phase == Fading && now - changed >= 3000) change(Sleeping);

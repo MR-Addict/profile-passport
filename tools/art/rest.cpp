@@ -4,7 +4,7 @@ int main() {
     Demo d;
     d.hour = 17;
     d.jobs = 1;
-    d.boats = 7;
+    d.completed = 7;
     d.init();
     d.run(1200);
     for (uint32_t t = 0; t < 9000; t += 50) {

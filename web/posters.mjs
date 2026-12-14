@@ -5,7 +5,7 @@ import { PNG } from 'pngjs';
 const { instance } = await WebAssembly.instantiate(readFileSync('generated/studio.wasm'));
 const studio = instance.exports;
 studio._initialize();
-function shot(hour, action, tick = action === 2 ? 2360 : 2000) {
+function shot(hour, action, tick = 2000) {
   studio.studio_init();
   studio.studio_sync(0, 1797206400 + hour * 3600 + 32 * 60, 0);
   if (action !== undefined) studio.studio_action(1300, action);
@@ -29,9 +29,8 @@ function poster(name, width, height, shots, scale, y) {
   });
   writeFileSync('generated/public/' + name + '.png', PNG.sync.write(image));
 }
-const wave = shot(14, 0);
+const wave = shot(14, 2);
 poster('badge', 240, 320, [wave], 1, 0);
-poster('mechanics', 240, 142, [shot(22, 1, 3500)], 1, -50);
-poster('first-light', 240, 142, [shot(17, 1)], 1, -40);
-poster('reel', 240, 142, [shot(22, 2, 5530)], 1, -30);
-poster('share', 1200, 630, [shot(6), wave, shot(17, 1), shot(22)], 1.25, 115);
+poster('first-light', 240, 176, [shot(17, 3, 2450)], 1, -26);
+poster('reel', 240, 176, [shot(22, 2)], 1, -26);
+poster('share', 1200, 630, [shot(6), wave, shot(17, 3, 2320), shot(22, 1)], 1.25, 115);

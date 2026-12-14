@@ -16,39 +16,59 @@ async function checkEngine() {
   s._initialize();
   s.studio_init();
   s.studio_sync(0, 1797206400, 0);
-  const boats = s.studio_boats();
+  const press = (now, action) => {
+    s.studio_action(now, action);
+    s.studio_tick(now);
+    assert.equal(s.studio_completed(), 0, 'Visitor input cannot award a completion');
+  };
   assert.equal(s.studio_tick(0), 320);
   assert.equal(s.studio_tick(1), 0);
   s.studio_tick(1300);
-  const dirty = s.studio_tick(1400);
+  const dirty = s.studio_tick(1450);
   assert.ok((dirty & 65535) - (dirty >>> 16) > 0 && (dirty & 65535) < 320);
-  s.studio_action(1500, 1);
-  s.studio_tick(3799);
-  assert.equal(s.studio_ejection(), -1);
-  s.studio_tick(3800);
-  assert.equal(s.studio_ejection(), 0);
-  s.studio_action(4399, 2);
-  s.studio_tick(4400);
-  assert.equal(s.studio_boats(), boats, 'An interrupted flight cannot add a boat');
-  s.studio_action(4500, 1);
-  s.studio_action(6000, 1);
-  s.studio_tick(7399);
-  assert.equal(s.studio_boats(), boats);
-  s.studio_tick(7400);
-  assert.equal(s.studio_boats(), boats + 1, 'A repeated click cannot rewind a flight');
-  s.studio_tick(7900);
-  assert.equal(s.studio_boats(), boats + 1);
-  s.studio_action(8000, 1);
-  s.studio_action(11500, 0);
-  s.studio_tick(11501);
-  assert.equal(s.studio_boats(), boats + 2, 'A late frame cannot lose a landing');
-  console.log('PASS WASM row ranges, ejection, landing, interruption and burst handling');
+  for (const t of [1500, 1700, 1900]) press(t, 2);
+  assert.equal(s.studio_active(), 2, 'Front taps greet even in a burst');
+  for (let i = 1; i <= 4; i++) {
+    press(3800 + i * 100, 0);
+    assert.equal(s.studio_mood(), i % 4);
+  }
+  press(4400, 1);
+  assert.equal(s.studio_card(), 1);
+  s.studio_tick(4759);
+  assert.equal(s.studio_active(), 1);
+  s.studio_tick(4760);
+  assert.equal(s.studio_active(), -1);
+  press(4800, 0);
+  assert.equal(s.studio_card(), 0);
+  assert.equal(s.studio_mood(), 1);
 
-  const start = 12000, boundaries = [0, 1950, 3850, 5750, 7650, 8600];
+  press(5300, 1);
+  press(5800, 3);
+  assert.equal(s.studio_card(), 0);
+  assert.equal(s.studio_active(), 3);
+  press(6500, 3);
+  s.studio_tick(6899);
+  assert.equal(s.studio_throw_age(), -1);
+  s.studio_tick(6900);
+  assert.equal(s.studio_throw_age(), 0, 'A second press cannot rewind the greeting');
+  s.studio_tick(8999);
+  assert.equal(s.studio_active(), 3);
+  s.studio_tick(9000);
+  assert.equal(s.studio_active(), -1);
+  assert.equal(s.studio_completed(), 0);
+  console.log('PASS WASM row ranges, mood cycle, two-sided card, greeting and social flight');
+
+  const start = 14000, boundaries = [0, 1950, 3850, 5750, 7650, 8600];
   const scenes = new Set();
-  assert.equal(s.studio_portal_stage(), -1);
-  s.studio_sync(start, 1797206400 + 14 * 3600, 0);
-  s.studio_action(start, 2);
+  press(10000, 1);
+  s.studio_sync(11000, 1797206400 + 14 * 3600, 0);
+  // One isolated tap, then three releases at the exact 800 ms boundary.
+  for (const at of [start - 2401, start - 1600, start - 800]) {
+    press(at, 2);
+    assert.equal(s.studio_card(), 1);
+    assert.equal(s.studio_portal_stage(), -1);
+  }
+  press(start, 2);
   for (let i = 0; i < boundaries.length - 1; i++) {
     const at = start + boundaries[i];
     s.studio_tick(at);
@@ -60,22 +80,23 @@ async function checkEngine() {
     scenes.add(hash('sha256', frame));
     s.studio_tick(start + boundaries[i + 1] - 1);
     assert.equal(s.studio_portal_stage(), i);
-    assert.equal(s.studio_active(), 2);
-    assert.equal(s.studio_boats(), boats + 2);
+    assert.equal(s.studio_active(), 4);
+    assert.equal(s.studio_completed(), 0);
   }
   assert.equal(scenes.size, 5, 'The portal must render a distinct frame at every stop');
   s.studio_tick(start + 8600);
   assert.equal(s.studio_active(), -1);
   assert.equal(s.studio_portal_stage(), -1);
-  s.studio_action(21000, 2);
-  s.studio_tick(27100);
+  assert.equal(s.studio_card(), 0);
+  press(23000, 1);
+  for (const at of [23500, 23700, 23900]) press(at, 2);
+  s.studio_tick(30000);
   assert.equal(s.studio_portal_stage(), 3);
-  s.studio_action(27101, 2);
-  s.studio_tick(27101);
+  press(30001, 1);
   assert.equal(s.studio_active(), -1);
   assert.equal(s.studio_portal_stage(), -1);
-  assert.equal(s.studio_boats(), boats + 2);
-  console.log('PASS WASM portal stage boundaries, clock sync, return, instant exit and unchanged boat count');
+  assert.equal(s.studio_card(), 0);
+  console.log('PASS WASM hidden journey, clock sync, automatic and early return');
 }
 
 async function check(type, width, height) {
@@ -108,13 +129,14 @@ async function check(type, width, height) {
     });
     const wait = (key, value) => page.locator(`html[data-${key}="${value}"]`).waitFor();
     const press = selector => mobile ? page.tap(selector) : page.click(selector);
-    const action = async id => {
-      await press(`button[data-action="${id}"]`);
-      await wait('action', id);
+    const action = id => press(`button[data-action="${id}"]`);
+    const trip = async () => {
+      await action(1);
+      await wait('card', true);
+      await wait('action', -1);
+      for (let i = 0; i < 3; i++) await press('.screen');
+      await wait('action', 4);
     };
-    const portal = page.locator('button[data-action="2"]');
-    const portalKey = page.locator('button[data-key="2"]');
-    const journey = () => portal.evaluate(node => node.style.getPropertyValue('--journey'));
     await page.goto(url);
     await wait('ready', true);
     await wait('action', -1);
@@ -137,43 +159,47 @@ async function check(type, width, height) {
       });
     }
     assert.equal(colors.size, 4, 'Expected four different sky colors on the badge');
+    assert.equal(await page.locator('.github').getAttribute('href'), 'https://github.com/MR-Addict');
+    assert.equal(await page.locator('.source').getAttribute('href'), 'https://github.com/MR-Addict/profile-passport');
+    assert.equal(await page.locator('.controls button:visible').count(), 3);
+    assert.doesNotMatch(await page.locator('body').innerText(), /无限工牌|退出穿越|HOLD|船队/);
     await press('#badge');
-    await wait('action', 0);
-    await wait('action', -1);
-    const initial = Number(await page.locator('html').getAttribute('data-boats'));
-    await press('button[data-key="1"]');
-    await wait('action', 1);
-    await press('button[data-key="2"]');
     await wait('action', 2);
-    assert.equal(await portalKey.getAttribute('aria-pressed'), 'true');
-    assert.equal(await portal.locator('span').textContent(), '退出穿越');
-    await wait('boats', initial);
+    await wait('action', -1);
+    await action(2);
+    await wait('action', 2);
+    await press('button[data-key="1"]');
+    await wait('card', true);
+    await wait('action', -1);
+    assert.equal(await page.locator('.controls .profile').getAttribute('href'), 'https://github.com/MR-Addict');
+    assert.ok(await page.locator('.profile').isVisible() && await page.locator('.source').isVisible());
+    await page.screenshot({ path: fileURLToPath(new URL(`web-${name}-card.png`, out)) });
     await press('button[data-key="0"]');
-    await wait('action', 0);
-    assert.equal(await journey(), '');
-    await action(1);
-    await wait('boats', initial);
+    await wait('card', false);
+    for (const [i, mood] of ['专注中', '暂时离开', '休息一下', '来聊聊'].entries()) {
+      if (i) await action(0);
+      await wait('mood', (i + 1) % 4);
+      assert.equal(await page.locator('.mood').textContent(), mood);
+    }
+    await action(3);
+    await wait('action', 3);
     await page.waitForFunction(() => document.querySelector('.device[data-fired]')?.style.transform);
-    await wait('boats', initial + 1);
     await wait('action', -1);
     assert.ok(await page.evaluate(() => window.framesDrawn.partial > 0), 'Expected partial badge uploads');
-    const controlWidth = () => page.locator('.controls').evaluate(node => node.offsetWidth);
-    const originalWidth = await controlWidth();
-    await action(2);
-    assert.equal(await portal.getAttribute('aria-pressed'), 'true');
-    assert.equal(await journey(), '20%');
-    assert.notEqual(await portal.evaluate(node => getComputedStyle(node, '::after').content), 'none');
-    assert.equal(await controlWidth(), originalWidth, 'Portal controls must keep their width');
-    await press('button[data-action="2"]');
+    await trip();
+    await press('button[data-key="1"]');
     await wait('action', -1);
-    assert.equal(await portal.locator('span').textContent(), '无限工牌');
-    assert.equal(await portalKey.getAttribute('aria-pressed'), 'false');
-    assert.equal(await journey(), '');
-    await wait('boats', initial + 1);
-    await action(0);
+    await wait('card', false);
+    await action(1);
+    await wait('card', true);
+    await wait('action', -1);
+    for (let i = 0; i < 3; i++) await press('button[data-key="2"]');
+    await wait('action', 4);
+    await action(1);
+    await wait('action', -1);
     assert.deepEqual(videos, [], 'Video downloaded before playback');
     const films = new Set();
-    for (const id of [2, 0, 1]) {
+    for (const id of [0, 1]) {
       await press(`button[data-film="${id}"]`);
       const video = page.locator('dialog[open] video');
       await video.waitFor();
@@ -181,7 +207,7 @@ async function check(type, width, height) {
       // currentSrc may still point at the previous clip until resource selection.
       const src = await video.evaluate(v => v.src);
       assert.match(src, /\.mp4($|\?)/i);
-      assert.ok(src.includes(['First-Light', 'CAEL', 'Mechanics'][id]), src);
+      assert.ok(src.includes(['CAEL', 'First-Light'][id]), src);
       films.add(src);
       if (await video.evaluate(v => !!v.canPlayType('video/mp4; codecs="avc1.42E01E"'))) {
         await page.waitForFunction(url => {
@@ -194,7 +220,7 @@ async function check(type, width, height) {
       await press('dialog button');
       await video.waitFor({ state: 'hidden' });
     }
-    assert.equal(films.size, 3);
+    assert.equal(films.size, 2);
     if (!mobile) {
       // Simulate a backgrounded page resuming after the 35s device timeout.
       await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -227,32 +253,23 @@ async function check(type, width, height) {
       await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
       await wait('phase', 2);
       await wait('action', -1);
-      await action(1);
-      await action(1);
-      await page.clock.fastForward(2400);
-      assert.equal(await page.locator('.device').evaluate(node => node.style.transform), '');
-      await wait('boats', initial);
-      await page.clock.fastForward(1100);
-      await wait('boats', initial + 1);
-      await wait('action', -1);
-      await action(1);
+      await action(3);
+      await wait('action', 3);
       await pauseOffscreen(5000);
-      await wait('action', 1);
-      await wait('boats', initial + 1);
-      await page.clock.fastForward(3400);
-      await wait('boats', initial + 2);
-      await action(2);
-      assert.equal(await portal.evaluate(node => getComputedStyle(node, '::after').content), 'none');
+      await wait('action', 3);
+      await page.clock.fastForward(1200);
+      assert.equal(await page.locator('.device').evaluate(node => node.style.transform), '');
+      await page.clock.fastForward(2300);
+      await wait('action', -1);
+      await trip();
+      assert.equal(await page.locator('.route').evaluate(node => getComputedStyle(node, '::after').content), 'none');
       await page.clock.fastForward(2400);
-      assert.equal(await journey(), '40%');
       await pauseOffscreen(10000);
-      await wait('action', 2);
-      assert.equal(await page.locator('#flight-status').textContent(), '珊瑚浅湾');
+      await wait('action', 4);
+      assert.equal(await page.locator('.line').textContent(), '珊瑚浅湾');
       await page.clock.fastForward(8600);
       await wait('action', -1);
-      assert.equal(await journey(), '');
-      assert.equal(await portal.getAttribute('aria-pressed'), 'false');
-      await wait('boats', initial + 2);
+      await wait('card', false);
       await page.route(/\.wasm($|\?)/, route => {
         return route.request().resourceType() === 'script' ? route.continue() : route.abort();
       });

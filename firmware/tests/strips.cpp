@@ -98,7 +98,7 @@ int main(int argc,char **argv){
     check(14200);
     badge_report(status+1);
     assert(!badge_sleeping() && status[13]==0 && status[10]==68);
-    // Vary sky plates, active and idle machinery, the flight arc, held
+    // Vary sky plates, social poses, the award and paper plane, held
     // input, wind and a full fade with blended RGB565 nightfall.
     for(int h : {6, 13, 18, 22}) {
         uint32_t t = 86400u * 21000 + h * 3600;
@@ -120,7 +120,17 @@ int main(int argc,char **argv){
     }
     badge_key(500000,1,1);check(500000);check(500260);
     badge_key(500300,1,0);
-    for (int i=0; i<=8600; i+=50) check(500300+i);
+    for(int i=0;i<=400;i+=50) check(500300+i);
+    for(int i=0;i<3;++i){
+        badge_key(500750+i*200,2,1);check(500750+i*200);
+        badge_key(500850+i*200,2,0);check(500850+i*200);
+    }
+    for (int i=0; i<=8600; i+=50) check(501250+i);
+    for(int i=0;i<4;i++) {
+        uint32_t start=510000+2400*i;
+        badge_key(start,0,1);badge_key(start+60,0,0);
+        for(int j=60;j<2400;j+=70)check(start+j);
+    }
     if(failures){std::fprintf(stderr,"%d inconsistent frames\n",failures);return EXIT_FAILURE;}
 #ifdef CAEL_LCD_WIRE_ORDER
     if(compareWire) {

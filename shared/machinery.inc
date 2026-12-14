@@ -34,38 +34,6 @@ static void piston(int x, int y, int u, int v, Color tint) {
     box(a - 2, b - 2, 5, 2, gun);
     px(a - 2, b - 2, aqua);
 }
-// A two-stage arm on each side. The left one stays below the chin and
-// the right wrist arrives at the paper just as Cael starts to crease it.
-static void manipulators(int t, int charge, int recoil) {
-    if (bottom <= 78 || top > 189) return;
-    int open = tween(0, 100, t, 0, 690) - tween(0, 100, t, 2410, 3150);
-    if (!open) return;
-    int grip = tween(0, 100, t, 430, 1000) - tween(0, 100, t, 1700, 2150);
-    int close = tween(0, 5, t, 830, 1130) - tween(0, 5, t, 1650, 1870);
-    for (int d : {-1, 1}) {
-        int x = 119 + d * 96 - recoil, y = 169;
-        int ax = x - d * open / 9, ay = y - (d < 0 ? 55 : 78) * open / 100;
-        int bx = ax - d * (open / 4 + grip * (d < 0 ? 31 : 50) / 100);
-        int by = ay + (d < 0 ? 16 : 10) * open / 100 + grip * (d < 0 ? 13 : 34) / 100;
-        int cable = x - d * 5;
-        line(x - d * 3, y, cable, ay + 15, edge);
-        line(cable, ay + 15, ax, ay, amber);
-        piston(x, y, ax, ay, coral);
-        piston(ax, ay, bx, by, amber);
-        hinge(x, y, coral);
-        hinge(ax, ay, aqua);
-        hinge(bx, by, charge > 0 ? aqua : amber);
-        for (int jaw : {-1, 1}) {
-            int gap = jaw * (8 - close);
-            for (int i = -1; i <= 1; ++i) {
-                Color c = i == 0 ? shine : edge;
-                line(bx - d * 4, by + i, bx - d * 8, by + gap + i, c);
-                line(bx - d * 8, by + gap + i, bx - d * 15, by + gap + i, c);
-            }
-            box(bx - d * 15 - 1, by + gap - 1, 3, 3, coral);
-        }
-    }
-}
 static void flywheel(int x, int y, int ms, Color light) {
     static constexpr int dx[] = {6,5,4,2,0,-2,-4,-5,-6,-5,-4,-2,0,2,4,5};
     for (int i = 0; i < 16; i += 4) {
@@ -138,41 +106,4 @@ static void fascia(int open, int ms, int phase, int shift, int rest, int charge)
         if (charge > i) box(cx - 11 + i * 8, 174, 6, 2, cream);
     }
 }
-static void launcher(int t, int charge, int kick) {
-    if (t < 1720 || t >= 2880 || bottom < 143 || top > 186) return;
-    int h = tween(0, 19, t, 1720, 2110) - tween(0, 19, t, 2460, 2880);
-    int x = 128 - kick, y = 174 - h;
-    piston(x - 15, 175, x + 4, y, coral);
-    piston(x + 23, 175, x + 8, y, coral);
-    cut(x - 13, y - 4, 52, 10, 3, edge);
-    box(x - 11, y - 3, 48, 2, shine);
-    box(x - 10, y, 47, 3, gun);
-    box(x - 8, y, 40 * charge / 3, 1, aqua);
-    for (int i = 0; i < 3; ++i)
-        box(x + 15 + 6 * i, y + 1, 4, 2, i < charge ? amber : alloy);
-    if (t >= 2200 && t < 2340) sparkle(x + 34, y - 4, 4, cream);
 }
-static void exhaust(int t, int power) {
-    if (t < 2300 || t > 2670 || bottom < 120 || top >= 188) return;
-    int q = t - 2300;
-    int n = economy() ? 3 : 6 + power / 10;
-    for (int i = 0; i < n; ++i) {
-        unsigned a = hash32(173 + i);
-        int x = 133 - q * (30 + int(a % 62)) / 350;
-        int y = 151 + q * (int(a % 51) - 29) / 350 + q * q / 12000;
-        box(x, y, 1 + (370 - q) / 70, 1, (a & 1) ? amber : cream);
-    }
-    for (int i = 0; i < 3; ++i)
-        box(123 - q / 7, 149 + i * 3, (380 - q) / (12 + i * 2), 1, i == 1 ? aqua : cream);
-}
-static void steam(int t) {
-    if (t > 950 || bottom < 76 || top > 164) return;
-    for (int d : {-1, 1})
-        for (int i = 0; i < 5; ++i) {
-            int k = t - 86 * i;
-            if (k < 0 || k > 550) continue;
-            int x = 120 + d * (94 + k / 65) + wave(k + i * 120, 550, 3);
-            oval(x, 150 - k / 10, 1 + k / 116, 2 + k / 115, mix(cream, alloy, k / 3));
-        }
-}
-} // namespace rig

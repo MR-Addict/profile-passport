@@ -36,7 +36,7 @@ static void score(void) {
                 play(t, (Note){hz, hz, 245}, 39, 0);
                 play(t, (Note){2 * hz, 2 * hz, 180}, 13, 0);
             }
-            // The pulse thins out while the workshop folds into a boat.
+            // Leave room for the chime when the chip lights up.
             if (bar >= 5 && bar <= 6 && (i & 1)) continue;
             uint16_t hz = chord[arp[i]];
             int pan = (i & 1) ? 22 : -22;
@@ -50,7 +50,7 @@ static void score(void) {
     }
 }
 
-int mechanics_score(const char *path, const uint8_t *cues, int frames) {
+int reel_score(const char *path, const uint8_t *cues, int frames) {
     if (frames * (EFFECT_RATE / 20) != duration) return 1;
     score();
     for (int i = 0; i < frames; ++i) {

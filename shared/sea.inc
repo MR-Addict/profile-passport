@@ -106,47 +106,6 @@ static void airplane(int x, int y, int dir) {
     for (int i = 0; i < 4; i++)
         box(x - dir * (16 + i * 6) - 2, y + i, 4 - i / 2, 1, 0xfff5d9);
 }
-static void flight(int t, int ms, int phase) {
-    using actor::tween;
-    if (t < 900) {
-        int blend = std::min(900 - t, 200);
-        int x = 254 - t * 131 / 900 + wave(t, 860, 12) * blend / 200,
-            y = 12 + t * 113 / 900 + wave(t + 110, 540, 15) * blend / 200;
-        if (!rig::economy()) {
-            for (int i = 0; i < 6; ++i) {
-                int a = x + 9 + 9 * i, b = y - i * 5;
-                line(a, b, a + 8 - i, b - 4, i < 2 ? 0xffb444 : coral);
-                px(a + 4, b + 3, cream);
-            }
-        }
-        airplane(x, y, -1);
-    } else if (t >= int(kLaunchMs)) {
-        int slot = s.destination ? s.destination : s.count;
-        const bool pass = s.demo || slot > 12 || slot <= 0;
-        Berth at = pass ? Berth{195, 201} : berth(slot - 1, ms);
-        int q = t - int(kLaunchMs);
-        if (t < int(kSplashMs)) {
-            // Quadratic arc, with exactly the same end point as the anchored boat.
-            int x = 129 + (at.x - 129) * q / 600 + q * (600 - q) / 4200;
-            int y = 153 + (at.y - 153) * q / 600 - q * (600 - q) / (4200 - 12 * s.energy);
-            boat(x, y, tween(10, slot % 2 ? 9 : 7, q, 360, 600), phase >= 2);
-        } else {
-            int u = t - int(kSplashMs);
-            if (pass) boat(at.x + u / 5, at.y - u / 90, 8, phase >= 2);
-            for (int k = 0; k < 2; ++k) {
-                int r = 3 + u / 10 - k * 8;
-                if (r <= 0) continue;
-                Color c = mix(cream, 0x365469, u * 4 / 5);
-                for (int d : {-1, 1}) {
-                    line(at.x + d * r, at.y, at.x + d * (r - 4), at.y + 2, c);
-                    line(at.x + d * (r - 4), at.y + 2, at.x + d * r / 3, at.y + 3 + k * 2, c);
-                    box(at.x + d * r / 2, at.y - 4 - u * (300 - u) / 2200, 2, 2, cream);
-                }
-            }
-            sparkle(211, 57, 1 + (300 - u) / 40, 0xffec97);
-        }
-    }
-}
 static void mechanic(int t) {
     if (top >= 228 || bottom < 152) return;
     int h = cap(std::min(t, 3000 - t) / 13, 0, 28), x = 46, y = 218 - h;

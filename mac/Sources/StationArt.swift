@@ -1,7 +1,7 @@
 import AppKit
 
 enum StationArt {
-    enum Pose: CaseIterable { case closed, half, ready, left, right, pressed, spring, spark }
+    enum Pose: CaseIterable { case closed, chat, focus, away, rest, blink, wink, plane, chip }
 
     // Cache a small set of template masks. AppKit supplies the correct ink in
     // both menu bar appearances, including when selected.
@@ -15,43 +15,84 @@ enum StationArt {
             func pixel(_ x: Int, _ y: Int, _ w: Int, _ h: Int) {
                 NSRect(x: x, y: y, width: w, height: h).fill()
             }
-            let spread = pose == .closed ? 0 : pose == .half ? 1 : 2
-            // Sliding jaws and an inset clasp over the two-stage workbench.
-            pixel(7, 0, 6, 1)
-            pixel(7, 1, 1, 2)
-            pixel(12, 1, 1, 2)
-            pixel(5, 3, 10, 1)
+            if pose == .plane {
+                for i in 0..<9 {
+                    pixel(16 - i * 2, 1 + i, 3, 1)
+                    pixel(17 - i, 1 + i * 2, 1, i == 8 ? 1 : 2)
+                }
+                pixel(2, 10, 4, 1)
+                pixel(5, 11, 2, 5)
+                for i in 0..<6 { pixel(6 + i, 10 - i, 2, 1) }
+                for i in 0..<4 { pixel(6 + i, 13 - i, 1, 3) }
+                for i in 0..<5 { pixel(6 + i, 12 + i, 2, 1) }
+                return true
+            }
+            if pose == .chip {
+                for i in stride(from: 5, through: 14, by: 4) {
+                    pixel(i, 0, 2, 3)
+                    pixel(i, 15, 2, 3)
+                    pixel(1, i - 1, 3, 2)
+                    pixel(16, i - 1, 3, 2)
+                }
+                pixel(4, 2, 12, 2)
+                pixel(4, 14, 12, 2)
+                pixel(3, 4, 2, 10)
+                pixel(15, 4, 2, 10)
+                for i in 0..<3 { pixel(6 + i, 8 + i, 2, 2) }
+                for i in 0..<5 { pixel(8 + i, 10 - i, 2, 2) }
+                return true
+            }
+
+            // The same headband frames all four expressions. When Cael is
+            // away, only the headphones remain on the chair.
+            pixel(6, 1, 8, 1)
             for left in [true, false] {
-                let x = left ? 2 - spread : 16 + spread
-                let n = left ? 1 : -1
-                let down = (left ? pose == .left : pose == .right) ? 3 : 0
-                pixel(x + n, 4 + down, 2, 1)
-                pixel(x, 5 + down, 2, 9 - down)
-                pixel(x + n, 14, 2, 2)
-                if spread > 0 { pixel(x + n * 2, 6 + down, 1, 2) }
+                pixel(left ? 4 : 13, 2, 3, 1)
+                pixel(left ? 3 : 16, 3, 1, 5)
+                pixel(left ? 1 : 16, 7, 3, 6)
+                pixel(left ? 0 : 19, 8, 1, 4)
             }
-            pixel(3 - spread, 16, 14 + spread * 2, 1)
-            pixel(4, 17, 12, 1)
-            // The leaf lifts off the carriage, then the feet settle back.
-            let lift = pose == .spring || pose == .spark ? 2 : pose == .pressed ? -1 : 0
-            let y = 11 - lift
-            if lift <= 0 { pixel(10, y - 5, 4, 1) }
-            pixel(lift > 0 ? 10 : 9, y - 4, 4, 1)
-            pixel(9, y - 3, 2, 1)
-            pixel(7, y - 2, 6, 1)
-            pixel(6, y - 1, 8, 1)
-            pixel(5, y, 2, 2)
-            pixel(9, y, 2, 2)
-            pixel(13, y, 2, 2)
-            if pose == .spark { pixel(11, y, 2, 1) }
-            pixel(6, y + 2, 8, 1)
-            if pose == .spark {
-                pixel(17, 0, 1, 5)
-                pixel(15, 2, 5, 1)
+            if pose == .away {
+                pixel(15, 13, 2, 2)
+                pixel(11, 15, 5, 1)
+                pixel(10, 14, 3, 2)
+                return true
             }
-            if lift > 0 {
-                pixel(7, 14, 2, 1)
-                pixel(11, 14, 2, 1)
+            pixel(6, 3, 8, 2)
+            pixel(4, 4, 12, 2)
+            pixel(4, 6, 3, 1)
+            pixel(8, 6, 3, 1)
+            pixel(12, 6, 4, 1)
+            pixel(4, 7, 1, 7)
+            pixel(15, 7, 1, 7)
+            pixel(5, 14, 2, 1)
+            pixel(13, 14, 2, 1)
+            pixel(7, 15, 6, 1)
+            for left in [true, false] {
+                let x = left ? 6 : 11
+                if pose == .focus {
+                    pixel(x - 1, 8, 5, 1)
+                    pixel(x - 1, 9, 1, 2)
+                    pixel(x + 3, 9, 1, 2)
+                    pixel(x, 11, 3, 1)
+                    pixel(x + 1, 9, 1, 1)
+                } else if pose == .rest {
+                    pixel(x, 9, 3, 1)
+                    pixel(x + (left ? 0 : 2), 8, 1, 1)
+                } else if pose == .closed || pose == .blink || (pose == .wink && !left) {
+                    pixel(x, 10, 3, 1)
+                } else {
+                    pixel(x + (left ? 1 : 0), 8, 2, 3)
+                }
+            }
+            if pose == .chat || pose == .blink || pose == .wink {
+                pixel(8, 12, 1, 1)
+                pixel(11, 12, 1, 1)
+                pixel(9, 13, 2, 1)
+            } else if pose == .rest {
+                pixel(9, 12, 2, 2)
+            } else {
+                pixel(9, 13, 2, 1)
             }
             return true
         }
