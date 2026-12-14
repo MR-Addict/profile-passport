@@ -15,6 +15,6 @@ static void cael(int cx, int base, uint32_t ms, int pose, int t, int phase) {
     actor::drawCael(cx - 45, base - 98, int(ms % 100000000u), pose, t, phase & 3);
 }
 static void yaya(int cx, int base, uint32_t ms, int pose, int t, int wind) {
-    if (base + 2 <= top || base - 53 >= bottom) return;
+    if (base + 6 <= top || base - 60 >= bottom) return;
     actor::drawYaya(cx, base, int(ms % 100000000u), pose, t, wind);
 }

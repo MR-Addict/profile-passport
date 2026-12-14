@@ -157,6 +157,14 @@ inline void drawYaya(int cx, int base, int ms, int pose, int t, int wind) {
         surprise = wind > 16;
         gaze = -1;
         look = -1;
+    } else if (pose == 2 && s.greeting != 0) {
+        int up = tween(0, 100, t, 120, 440) - tween(0, 100, t, 1280, 1720);
+        tx = s.greeting == 1 ? 0 : -up / 9;
+        ty = s.greeting == 1 ? -up / 28 : up / 16;
+        bend = -up / 20;
+        closed = t > 490 && t < 1090 ? 2 : 0;
+        gaze = 0;
+        look = -1;
     } else if (pose == 2 || pose == 5 || pose == 4) {
         int delay = pose == 2 ? 280 : pose == 4 ? 890 : 580;
         int j = t - delay;
@@ -191,6 +199,11 @@ inline void drawYaya(int cx, int base, int ms, int pose, int t, int wind) {
         gaze = -2;
         flutter = wave(beat - 3450, 750, 3);
     }
+    if (pose == 0) {
+        int n = ms % 8400;
+        tx = tween(0, -6, n, 6480, 6980) + tween(0, 6, n, 7300, 7800);
+        if (tx) { gaze = -2; look = 2; }
+    }
     int x = cx + tx, y = base + ty - breath;
     int feet = ty < 0 ? base + ty : base;
     int stance = pose == 9 ? x : cx;
@@ -207,6 +220,15 @@ inline void drawYaya(int cx, int base, int ms, int pose, int t, int wind) {
     box(u + 10, v + 3, 4, 2, 0xe6a858);
     px(u - 11, v + 3, palette[gold]);
     px(u + 12, v + 3, palette[gold]);
+    if (pose == 2 && s.greeting == 1) {
+        int raise = tween(0, 16, t, 185, 525) - tween(0, 16, t, 1260, 1580);
+        if (raise) {
+            int u = x + 17 - raise / 4, v = y - 10 - raise;
+            oval(u, v, 6, 3, palette[edge]);
+            oval(u, v, 5, 2, palette[ivory]);
+            if (raise >= 14) sparkle(u + 9, v - 4, 2, palette[gold]);
+        }
+    }
     if (surprise) {
         box(u - 1, v + 2, 3, 3, palette[edge]);
         px(u, v + 4, palette[peach]);

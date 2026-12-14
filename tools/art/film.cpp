@@ -357,6 +357,9 @@ void shot(Demo &d, int ms) {
         d.update(ms);
     }
     if (ms == 10500) d.key(ms, 1);
+    // Fit the complete trip to the original score. The uncut interactive
+    // version runs at device speed in Journey.mp4.
+    if (ms >= 10500 && ms <= 16200) s.start = 10500 - (ms - 10500) * 2900 / 5700;
     if (ms == 16400) d.key(ms, 2);
     // For the film, render every sample at 30 Hz including quiet poses.
     d.run(ms, 1);

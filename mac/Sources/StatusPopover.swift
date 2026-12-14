@@ -47,6 +47,7 @@ final class StatusPopover: NSObject, NSPopoverDelegate {
         panel.contentSize = size
         panel.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         guard panel.isShown else { return }
+        station.motion.showWorkshop(true)
         button.highlight(true)
         NSApp.activate()
         host.view.window?.makeKey()
@@ -74,6 +75,7 @@ final class StatusPopover: NSObject, NSPopoverDelegate {
 
     func resize() {
         guard panel.isShown else { return }
+        station.motion.showWorkshop(navigation.page == .home)
         let requested = size
         // Do not shrink the hosting view first. AppKit uses its current frame
         // when deciding how far the popover window needs to move and resize.
@@ -85,6 +87,7 @@ final class StatusPopover: NSObject, NSPopoverDelegate {
     }
 
     func popoverDidClose(_ notification: Notification) {
+        station.motion.showWorkshop(false)
         if let outsideClick { NSEvent.removeMonitor(outsideClick) }
         if let escape { NSEvent.removeMonitor(escape) }
         outsideClick = nil

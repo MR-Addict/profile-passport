@@ -62,12 +62,23 @@ static constexpr unsigned reflection[][3] = {{0xffda8c, 0x8f849e, 0x615c82},
                                              {0xffedab, 0x8294b6, 0x536385},
                                              {0xffb66c, 0xb97b85, 0x7c526e},
                                              {0x84e4ee, 0x768cbe, 0x465786}};
-inline unsigned pigment(int i, int phase) {
+constexpr unsigned pigment(int i, int phase) {
     return i == glow    ? reflection[phase][0]
            : i == blue  ? reflection[phase][1]
            : i == denim ? reflection[phase][2]
                         : palette[i];
 }
+// The portrait, fringe and jacket are palette-indexed. Convert all four
+// palettes once at compile time, then clipping and mirroring cost one row each.
+struct Paint {
+    uint16_t colors[4][sizeof(palette) / sizeof(palette[0])]{};
+    constexpr Paint() {
+        for (int phase = 0; phase < 4; ++phase)
+            for (unsigned i = 0; i < sizeof(palette) / sizeof(palette[0]); ++i)
+                colors[phase][i] = rgb(pigment(i, phase));
+    }
+};
+static constexpr Paint paint{};
 struct Point {
     int x, y;
 };
@@ -132,14 +143,23 @@ template <int L, int T, int W, int H> struct Layer {
     }
     void put(int x, int y, int phase = 1, bool mirror = false) const {
         const int y0 = top - y > T ? top - y : T, y1 = bottom - y < T + H ? bottom - y : T + H;
+        if (y1 <= y0) return;
+        const int left = x + L, lo = std::max(0, -left), hi = std::min(W, 240 - left);
+        if (hi <= lo) return;
+        const uint16_t *colors = paint.colors[phase & 3];
         for (int v = y0; v < y1; ++v) {
             const uint8_t *row = data[v - T];
-            for (int i = 0, n = 0; i < W; i = n) {
-                uint8_t c = row[i];
-                n = i + 1;
-                while (n < W && row[n] == c)
-                    ++n;
-                if (c) box(x + (mirror ? W - n : i) + L, v + y, n - i, 1, pigment(c, phase));
+            uint16_t *dst = pixels + (v + y - top) * 240 + (left + lo);
+            if (mirror) {
+                for (int i = lo; i < hi; ++i) {
+                    uint8_t c = row[W - 1 - i];
+                    if (c) dst[i - lo] = colors[c];
+                }
+            } else {
+                for (int i = lo; i < hi; ++i) {
+                    uint8_t c = row[i];
+                    if (c) dst[i - lo] = colors[c];
+                }
             }
         }
     }

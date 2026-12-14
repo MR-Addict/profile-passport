@@ -3,11 +3,12 @@
 namespace dusk {
 using actor::tween;
 inline uint32_t spread(uint16_t v) {
+    v = renderOrder(v);
     return ((uint32_t(v) << 16) | v) & 0x07e0f81f;
 }
 inline uint16_t fold(uint32_t v) {
     v = (v >> 5) & 0x07e0f81f;
-    return uint16_t(v | (v >> 16));
+    return renderOrder(uint16_t(v | (v >> 16)));
 }
 static void nightfall(int p) {
     int k = tween(0, 32, p, 152, 675);
@@ -18,11 +19,12 @@ static void nightfall(int p) {
         for (auto j = rowsAt[n]; j < rowsAt[n + 1]; ++j) {
             uint32_t run = coast[j];
             int count = run >> 16;
+            uint16_t color = renderOrder(uint16_t(run));
             if (k == 32) {
-                std::fill_n(row, count, uint16_t(run));
+                std::fill_n(row, count, color);
                 row += count;
             } else {
-                uint32_t night = spread(uint16_t(run)) * k;
+                uint32_t night = spread(color) * k;
                 while (count--) {
                     *row = fold(spread(*row) * (32 - k) + night);
                     ++row;

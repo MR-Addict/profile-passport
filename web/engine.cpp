@@ -6,6 +6,15 @@ constexpr int width = 240, height = 320, coastHeight = 220;
 uint16_t scratch[width * coastHeight];
 uint8_t frame[width * height * 4], backdrop[width * coastHeight * 4];
 
+// Commit a visitor's simulated boat only once it reaches the water. Check
+// before input as well as rendering (the browser may skip the landing frame).
+void land(uint32_t nowMs) {
+    if (s.act == Act::letter && s.destination > s.count && nowMs - s.start >= kSplashMs) {
+        s.count = s.destination;
+        s.redraw = true;
+    }
+}
+
 void unpack(uint8_t *dst, int rows) {
     for (int i = 0; i < width * rows; ++i) {
         unsigned v = scratch[i];
@@ -36,6 +45,7 @@ void studio_sync(uint32_t nowMs, uint32_t epochSeconds, int offsetMinutes) {
 
 void studio_action(uint32_t nowMs, int action) {
     // The web controls can interrupt the portal, including with a new letter.
+    land(nowMs);
     s.now = nowMs;
     switch (action) {
     case 0:
@@ -43,13 +53,26 @@ void studio_action(uint32_t nowMs, int action) {
         break;
     case 1:
         if (s.act == Act::letter && nowMs - s.start < uint32_t(dur(Act::letter))) return;
-        s.count = std::min(s.count + 1, 99999);
         perform(Act::letter);
+        s.destination = std::min(s.count + 1, 99999);
         break;
     case 2:
         perform(s.act == Act::portal ? Act::none : Act::portal);
         break;
     }
+}
+
+int studio_boats() {
+    return s.count;
+}
+
+int studio_ejection() {
+    if (s.act != Act::letter || s.now - s.start < kLaunchMs) return -1;
+    return int(s.now - s.start - kLaunchMs);
+}
+
+int studio_portal_stage() {
+    return s.act == Act::portal ? portalStage(s.now - s.start) : -1;
 }
 
 int studio_active() {
@@ -69,18 +92,21 @@ int studio_active() {
 
 int studio_tick(uint32_t nowMs) {
     int y, end;
+    land(nowMs);
     // Keep boats for the page session even if the visitor crosses midnight.
     int boats = s.count;
     int changed = badge_tick(nowMs, &y, &end);
-    s.count = boats;
+    s.count = s.fleet = boats;
     if (!changed) return 0;
+    // Two unsigned 16-bit bounds, [first row, end), or zero for no change.
+    const int dirty = (y << 16) | end;
     while (y < end) {
         int rows = std::min(20, end - y);
         badge_render(scratch, y, rows);
         unpack(frame + y * width * 4, rows);
         y += rows;
     }
-    return 1;
+    return dirty;
 }
 
 uint8_t *studio_frame() {

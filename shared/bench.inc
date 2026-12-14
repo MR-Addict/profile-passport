@@ -1,4 +1,5 @@
 static void batteryJar(int x, int y, int charge, int ms) {
+    if (bottom <= y - 37 || top >= y + 2) return;
     Color tint = charge < 0 ? 0x638392 : charge < 20 ? 0xff8749 : 0x66ffcb;
     cut(x - 11, y - 37, 23, 39, 4, ink);
     cut(x - 9, y - 32, 19, 28, 2, 0x536a7c);
@@ -24,6 +25,7 @@ static void batteryJar(int x, int y, int charge, int ms) {
     }
 }
 static void monitor(int x, int y, int w, int h, int ms, bool work, int sleep = 0) {
+    if (bottom <= y - 1 || top > y + h + 12) return;
     // Perspective: left edge faces the viewer and is slightly taller.
     box(x + w / 2 - 4, y + h - 2, 9, 13, ink);
     box(x + w / 2 - 3, y + h, 4, 9, 0x5c5361);
@@ -66,6 +68,7 @@ static void monitor(int x, int y, int w, int h, int ms, bool work, int sleep = 0
     }
 }
 static void lamp(int x, int y, bool amber, int sleep = 0) {
+    if (top > y + 6 || bottom <= y - 65) return;
     for (int i = -2; i <= 2; i++) {
         Color c = i == 1 ? 0xf1b571 : i == 0 ? 0x9e5050 : ink;
         line(x + i, y, x + i - 8, y - 39, c);
@@ -95,10 +98,11 @@ static void lamp(int x, int y, bool amber, int sleep = 0) {
         for (int j = -1; j <= 1; j++)
             line(a + j * 6, b + 16, a + j * 8, b + 19 - dim / 50, amber ? coral : 0xffd971);
 }
-static void deck(int fold, bool working, int ms) {
+static void deck(int fold, bool working, int ms, int deployed, int recoil, int parallel) {
+    if (top >= 191 || bottom <= 141) return;
     // Half-lap timber carried by a pair of cantilevered rails.
-    int inset = fold * 71 / 100;
-    int x = 8 + inset, w = 224 - inset * 2;
+    int inset = fold * 71 / 100 + (100 - deployed) / 12;
+    int x = 8 + inset - recoil, w = 224 - inset * 2;
     cut(x + 11, 164, w - 22, 22, 5, 0x111724);
     cut(x + 20, 170, w - 40, 17, 3, 0x382639);
     for (int i = 0; i < 2; i++) {
@@ -137,7 +141,9 @@ static void deck(int fold, bool working, int ms) {
         for (int j = 0; j < 3; j++)
             for (int k = 0; k < 12; k++) {
                 int tx = 85 + k * 5 + (2 - j), ty = 153 + j * 3 + (working && (ms / 90) % 12 == k ? 1 : 0);
-                box(tx, ty, 4, 2, (k == 11 || k == 0) ? coral : 0xffe0ad);
+                Color key = (k == 11 || k == 0) ? coral : 0xffe0ad;
+                if (parallel && (ms / 80 + 12 - k + j) % 12 < 3) key = 0x77ffe3;
+                box(tx - recoil, ty, 4, 2, key);
             }
         box(101, 159, 22, 2, 0xacbfc7);
         box(169, 158, 4, 2, 0x6a3b42);
@@ -148,6 +154,7 @@ static void deck(int fold, bool working, int ms) {
     }
 }
 static void collection(int y) {
+    if (top >= y + 6 || bottom <= y - 24) return;
     // Short shelf, dog-eared books and the brass tabletop globe.
     cut(12, y, 54, 6, 1, ink);
     box(14, y + 1, 50, 2, 0xeb925c);
@@ -169,6 +176,7 @@ static void collection(int y) {
     box(43, y - 2, 13, 2, 0xe8ab63);
 }
 static void pack(int x, int y) {
+    if (top >= y + 2 || bottom <= y - 33) return;
     cut(x - 10, y - 33, 21, 9, 3, ink);
     box(x - 7, y - 30, 15, 5, 0xee9651);
     cut(x - 23, y - 27, 47, 29, 4, ink);

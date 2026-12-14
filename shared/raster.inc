@@ -9,8 +9,18 @@ static constexpr int cap(int n, int lo, int hi) {
 static constexpr int mag(int x) {
     return x < 0 ? -x : x;
 }
+// Convert in either direction between numeric RGB565 and the strip format.
+// The ESP32 writes strips directly to the MSB-first display. Desktop and
+// browser clients retain native uint16_t pixels.
+static constexpr uint16_t renderOrder(uint16_t pixel) {
+#if defined(CAEL_LCD_WIRE_ORDER) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    return __builtin_bswap16(pixel);
+#else
+    return pixel;
+#endif
+}
 static constexpr uint16_t rgb(Color c) {
-    return (uint16_t)(((c >> 8) & 0xf800) | ((c >> 5) & 0x7e0) | ((c >> 3) & 31));
+    return renderOrder(uint16_t(((c >> 8) & 0xf800) | ((c >> 5) & 0x7e0) | ((c >> 3) & 31)));
 }
 static int wave(int n, int period, int range) {
     int v = (n % period + period) % period;
@@ -31,7 +41,12 @@ static Color mix(Color a, Color b, int t) {
 static inline void px(int x, int y, Color c) {
     if ((unsigned)x < 240 && y >= top && y < bottom) pixels[(y - top) * 240 + x] = rgb(c);
 }
-static inline void box(int x, int y, int w, int h, Color c) {
+// Keep this common primitive small in the C3 instruction cache. Duplicating
+// the clip/fill loop in hundreds of callers is expensive on the tiny display.
+#ifdef ESP_PLATFORM
+__attribute__((noinline))
+#endif
+static void box(int x, int y, int w, int h, Color c) {
     if (y >= bottom || y + h <= top || x >= 240 || x + w <= 0) return;
     int x0 = cap(x, 0, 240), x1 = cap(x + w, 0, 240), y1 = cap(y + h, top, bottom);
     if (x1 <= x0) return;
@@ -67,6 +82,7 @@ static void oval(int x, int y, int rx, int ry, Color c) {
     }
 }
 static void cut(int x, int y, int w, int h, int b, Color c) {
+    if (y >= bottom || y + h <= top) return;
     box(x, y + b, w, h - 2 * b, c);
     for (int i = 0; i < b; i++) {
         box(x + b - i, y + i, w - 2 * b + 2 * i, 1, c);

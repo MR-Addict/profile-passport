@@ -42,12 +42,7 @@ void study(int i) {
     if (a.pose == 4) airplane(161, 45, -1);
     if (a.pose == 2) sparkle(153, 48, 4, cream);
     if (a.pose == 5) {
-        std::array<uint16_t, 240 * 160> miniature{};
-        pixels = miniature.data();
-        innerSpace(2, 0, 1);
-        pixels = tile.data();
-        for (int row = 0; row < 24; row++)
-            std::copy_n(miniature.data() + (117 + row) * 240 + 99, 18, pixels + (78 + row) * 240 + 82);
+        throughBadge(1, 1, 91, 90, 1200, 300);
         sparkle(145, 50, 2, mint);
         sparkle(158, 39, 4, cream);
     }

@@ -37,10 +37,10 @@ int main() {
             d.pc = 100;
             d.update(m);
             break;
-        case 15600:
+        case 12900:
             d.key(m, 1);
             break;
-        case 21300:
+        case 21600:
             d.hour = 22;
             d.boats = 11;
             d.update(m);
@@ -51,30 +51,24 @@ int main() {
         case 22500:
             badge_key(m, 0, 0);
             break;
-        case 25600:
+        case 23800:
+            d.key(m, 2); // Finish charging with a button. The full window still lasts 3 s.
+            break;
+        case 28650:
             d.online = false;
             d.update(m);
             break;
-        case 28800:
+        case 30900:
             d.online = true;
             d.idle = 1;
             d.update(m);
             break;
-        case 32000:
+        case 32200:
             d.jobs = 1;
             d.idle = 0;
             d.update(m);
             break;
-        case 32500:
-            d.key(m, 0);
-            break;
-        case 32800:
-            d.key(m, 0);
-            break;
-        case 33100:
-            d.key(m, 0);
-            break;
-        case 33400:
+        case 32700:
             badge_receive(m, "E2,3");
             break;
         }

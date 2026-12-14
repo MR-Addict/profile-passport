@@ -15,10 +15,11 @@ tar -cf - --exclude '.DS_Store' --exclude '.build' --exclude '__pycache__' --exc
   --exclude 'firmware/build' --exclude 'firmware/managed_components' --exclude 'firmware/sdkconfig' \
   .clang-format .gitignore README.md shared tools scripts mac tests firmware \
   docs/{firmware.md,protocol.md,font-license.txt} \
-  docs/media/{badge-scenes,badge-cast,badge-dashboard,badge-settings,station-home,station-connection}.png \
-  docs/media/{First-Light,CAEL}.mp4 | tar -xf - -C "$dest"
-test -s "$dest/docs/media/First-Light.mp4" && test -s "$dest/docs/media/CAEL.mp4" || exit 1
-test "$(find "$dest" -iname '*.mp4' -type f | wc -l)" -eq 2 || { echo 'Unexpected duplicate video'; exit 1; }
+  docs/media/{badge-scenes,badge-cast,badge-dashboard,badge-settings,station-home,station-connection,mechanics,journey,refresh}.png \
+  docs/media/{First-Light,CAEL,Mechanics,Journey,Refresh}.mp4 | tar -xf - -C "$dest"
+films=(First-Light CAEL Mechanics Journey Refresh)
+for film in "${films[@]}"; do test -s "$dest/docs/media/$film.mp4"; done
+test "$(find "$dest" -iname '*.mp4' -type f | wc -l)" -eq "${#films[@]}" || { echo 'Unexpected duplicate video'; exit 1; }
 python3 "$dest/scripts/check-links.py" --root "$dest"
 cp firmware/build/FoloToy-AI-Passport-full.bin "$dest/firmware/build/"
 ditto "mac/.build/Cael Station.app" "$dest/out/Cael Station.app"

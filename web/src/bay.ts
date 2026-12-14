@@ -1,10 +1,19 @@
+const berths = [
+  [.095, 47], [.78, 62], [.93, 30], [.237, 23], [.15, 72], [.86, 45],
+  [.72, 31], [.31, 56], [.05, 15], [.89, 70], [.19, 36], [.8, 16],
+];
+// Keep the landing visible on either side of the shell on a phone.
+const narrowX = [.063, .896, .941, .125, .092, .895, .84, .135, .052, .94, .095, .88];
+
 // Extend the native 240×220 coast around the hanging badge. Keep the sun and
 // lighthouse at opposite edges, without stretching individual pixels.
 export class Bay {
   private context: CanvasRenderingContext2D;
   private plate!: ImageData;
   private sky = 0;
-  private boats = 4;
+  private output!: Uint32Array;
+  private samples!: Uint16Array;
+  private mappedPhase = -1;
 
   constructor(private canvas: HTMLCanvasElement) {
     this.context = canvas.getContext('2d', { alpha: false })!;
@@ -14,27 +23,25 @@ export class Bay {
   resize() {
     const aspect = this.canvas.clientWidth / this.canvas.clientHeight;
     const height = Math.round(Math.min(400, Math.max(252, 160 / aspect)));
-    this.canvas.width = Math.round(height * aspect);
+    const width = Math.max(1, Math.round(height * aspect));
+    if (this.plate && this.canvas.width === width && this.canvas.height === height) return;
+    this.canvas.width = width;
     this.canvas.height = height;
     this.sky = Math.round(height * .5) - 96;
     this.plate = this.context.createImageData(this.canvas.width, 220);
+    this.output = new Uint32Array(this.plate.data.buffer);
+    this.samples = new Uint16Array(this.output.length);
+    this.mappedPhase = -1;
   }
 
-  addBoat() {
-    this.boats = Math.min(this.boats + 1, 12);
-  }
-
-  draw(source: Uint8ClampedArray, time: number, phase: number) {
-    const c = this.context, { width, height } = this.canvas;
-    const data = this.plate.data;
+  private mapCoast(phase: number) {
+    const width = this.canvas.width;
     const sun = [161, 163, 163, 156][phase];
     const narrow = width < 256;
     const sunX = Math.round(width * (narrow ? .11 : .21));
     const towerX = Math.round(width * (narrow ? .91 : .845));
     // Reflect the sunlit side of the bay around its light source. Preserve
     // the planet and its rings, then set the beacon on the eastern ridge.
-    const input = new Uint32Array(source.buffer, source.byteOffset, source.byteLength / 4);
-    const output = new Uint32Array(data.buffer);
     for (let x = 0; x < width; x++) {
       const dx = x - sunX, tx = x - towerX;
       const distance = Math.abs(dx);
@@ -48,9 +55,19 @@ export class Bay {
                        y < 82 ? 3 + Math.floor((y - 62) / 9) : 7 + (y - 82) * 2;
           if (Math.abs(tx) <= edge) sample = 211 + Math.max(-19, Math.min(28, tx));
         }
-        output[y * width + x] = input[y * 240 + sample];
+        this.samples[y * width + x] = y * 240 + sample;
       }
     }
+    this.mappedPhase = phase;
+  }
+
+  draw(source: Uint8ClampedArray, time: number, phase: number, boats: number, splashMs: number) {
+    const c = this.context, { width, height } = this.canvas;
+    const { samples, output } = this;
+    if (this.mappedPhase !== phase) this.mapCoast(phase);
+    const input = new Uint32Array(source.buffer, source.byteOffset, source.byteLength / 4);
+    for (let i = 0; i < output.length; i++) output[i] = input[samples[i]];
+    const data = this.plate.data;
     const sky = c.createLinearGradient(0, 0, 0, this.sky);
     sky.addColorStop(0, ['#102444', '#07294a', '#160f36', '#070b1e'][phase]);
     sky.addColorStop(1, `rgb(${data[0]},${data[1]},${data[2]})`);
@@ -74,10 +91,26 @@ export class Bay {
         }
       }
     }
-    for (let i = 0; i < this.boats; i++) {
-      const x = Math.round(width * [.095, .78, .93, .237, .15, .86, .72, .31, .05, .89, .19, .8][i] + 4 * Math.sin(time / 2400 + i));
-      const y = Math.round(this.sky + 96 + [47, 62, 30, 23, 72, 45, 31, 56, 15, 70, 36, 16][i] + Math.sin(time / 750 + i));
+    for (let i = 0; i < Math.min(boats, berths.length); i++) {
+      const [position, depth] = berths[i];
+      const x = Math.round(width * (width < 256 ? narrowX[i] : position) + 4 * Math.sin(time / 2400 + i));
+      const y = Math.round(this.sky + 96 + depth + Math.sin(time / 750 + i));
       const size = y > this.sky + 135 ? 7 : 5;
+      if (i === (boats - 1) % berths.length && splashMs >= 0 && splashMs < 900) {
+        // A pair of pixel-wide wave fronts around the newest boat.
+        for (const age of [splashMs, splashMs - 170]) {
+          if (age < 0) continue;
+          const spread = Math.sqrt(age / 900);
+          const radius = Math.round(5 + spread * 18);
+          c.globalAlpha = 1 - splashMs / 900;
+          for (let dx = -radius; dx <= radius; dx++) {
+            const dy = Math.round(Math.sqrt(radius * radius - dx * dx) * .29);
+            box(x + dx, y + 2 - dy, 1, 1, '#7beace');
+            box(x + dx, y + 2 + dy, 1, 1, '#fff9d9');
+          }
+        }
+        c.globalAlpha = 1;
+      }
       if (phase >= 2) {
         const light = c.createRadialGradient(x, y, 0, x, y, size * 2);
         light.addColorStop(0, '#ff8c52a0');

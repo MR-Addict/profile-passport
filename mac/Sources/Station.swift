@@ -5,7 +5,7 @@ let stationLog = Logger(subsystem: "local.cael.station", category: "status")
 
 final class Station: NSObject, ObservableObject {
     let link = BadgeLink()
-    var onFlight: (() -> Void)?
+    let motion = StationMotion()
     @Published private(set) var snapshot = Snapshot(presence: .working, active: 0, today: 0, quota: .unavailable)
     @Published private(set) var quotaError: String?
     @Published private(set) var reading = false
@@ -192,12 +192,18 @@ final class Station: NSObject, ObservableObject {
             // chime while asleep. The first authenticated report forces a fresh pair.
             if canControl { link.send(hint.line + "\n" + state.line(at: now)) }
         }
+        motion.set(awake: canSend, busy: state.active > 0)
+    }
+
+    var canSend: Bool {
+        guard canControl, !standby, let report = link.report else { return false }
+        return ![1, 2].contains(report.phase)
     }
 
     func send(_ event: Event.Kind) {
-        guard canControl, !standby, let report = link.report, ![1,2].contains(report.phase) else { return }
-        if event == .finished || event == .manual { onFlight?() }
-        link.post(event)
+        // The local launch starts when queued. E2 has no delivery receipt.
+        guard canSend, link.post(event) else { return }
+        if event == .finished || event == .manual { motion.launch(manual: event == .manual) }
     }
 
     func togglePause() {
@@ -250,12 +256,17 @@ final class Station: NSObject, ObservableObject {
     func simulateSession() {
         hooks = .enabled
         paused = false
+        link.onChange = { [weak self] in
+            guard let self else { return }
+            self.motion.set(awake: self.canSend, busy: self.snapshot.active > 0)
+        }
         link.simulateReport(DeviceReport(battery: 86, light: 2, brightness: 42, automatic: true, offlineMinutes: 10))
         snapshot.active = 2
         snapshot.today = 18
         snapshot.presence = .working
         powerStatus = "空闲 · 30:00 后待机"
         standby = false
+        motion.set(awake: canSend, busy: snapshot.active > 0)
     }
 
     func simulatePending() {

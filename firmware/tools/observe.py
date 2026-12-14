@@ -14,6 +14,7 @@ ERROR = re.compile(r"Guru Meditation|panic'ed|Task watchdog|assert failed|abort\
 EVENTS = {
     "cael: Running:": "startup",
     "cael: Event frame transferred": "painted",
+    "cael: Key frame": "key_frame",
     "cael.ble: Power hint changed": "power_hint",
     "cael: power phase=0": "power_normal",
     "cael: power phase=1": "power_fading",
@@ -42,7 +43,12 @@ def event_record(line):
         if marker not in line:
             continue
         item = {"event": event}
-        if event in ("local_edit", "command_applied", "report_submitted"):
+        if event == "key_frame":
+            match = re.match(r" us=([0-9]{1,19})\b", line.split(marker, 1)[1])
+            if not match:
+                return None
+            item["elapsed_us"] = int(match.group(1))
+        elif event in ("local_edit", "command_applied", "report_submitted"):
             # Whitelist the device's monotonic timestamp alone. An accepted
             # notification submission does not prove reception on the Mac.
             match = re.match(r" device_us=(\d{1,19})\b", line.split(marker, 1)[1])
@@ -77,8 +83,16 @@ def display_fault(row, previous=None):
         row["sleeping"] and row["sleep_ms"] and not row["mean_us"] and not row["max_us"])
 
 
-def summarize(data, elapsed, faults):
-    result = dict(seconds=round(elapsed, 1), reports=len(data), faults=faults)
+def key_timings(key_us):
+    # Nearest-rank percentile of actual samples, not per-interval averages.
+    samples = sorted(key_us)
+    p95 = samples[(95 * len(samples) - 1) // 100] / 1000 if samples else None
+    return dict(key_samples=len(samples), key_p95_ms=p95,
+                key_max_ms=samples[-1] / 1000 if samples else None)
+
+
+def summarize(data, elapsed, faults, key_us=()):
+    result = dict(seconds=round(elapsed, 1), reports=len(data), faults=faults, **key_timings(key_us))
     if not data:
         return result
     gaps = [(b["t"] - a["t"]) / 1000 for a, b in zip(data, data[1:])]
@@ -121,6 +135,7 @@ def healthy(result, seconds):
 def watch(port, seconds):
     import serial
     data = []
+    key_us = []
     faults = 0
     start = time.monotonic()
     dev = serial.Serial(baudrate=115200, timeout=0.5, exclusive=True)
@@ -134,12 +149,14 @@ def watch(port, seconds):
                 print('{"error":"device fault"}', flush=True)
             item = event_record(line)
             if item:
+                if item["event"] == "key_frame":
+                    key_us.append(item["elapsed_us"])
                 print(json.dumps(item), flush=True)
             row = parse(line)
             if row:
                 data.append(row)
                 print(json.dumps(row, separators=(",", ":")), flush=True)
-    result = summarize(data, time.monotonic() - start, faults)
+    result = summarize(data, time.monotonic() - start, faults, key_us)
     print(json.dumps({"summary": result}, ensure_ascii=False), flush=True)
     if not healthy(result, seconds):
         raise SystemExit(1)

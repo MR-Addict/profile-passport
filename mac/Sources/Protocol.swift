@@ -44,8 +44,11 @@ struct Outbox {
         snapshot = line
     }
 
-    mutating func post(_ event: Event.Kind) {
-        if events.count < 64 { events.append(event.line) }
+    @discardableResult
+    mutating func post(_ event: Event.Kind) -> Bool {
+        guard events.count < 64 else { return false }
+        events.append(event.line)
+        return true
     }
 
     mutating func next(limit: Int) -> Data? {

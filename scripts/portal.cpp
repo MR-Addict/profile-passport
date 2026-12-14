@@ -3,18 +3,41 @@
 #include <vector>
 int main() {
     std::vector<unsigned> idx, runs;
-    static uint16_t canvas[240 * 320];
-    pixels = canvas;
+    static uint16_t plates[8][240 * 320];
     top = 0;
     bottom = 320;
-    s.epoch = 1797249600;
-    s.online = true;
-    s.power = -1;
-    for (int i = 0; i < 6; i++) {
-        if (i < 2)
-            postcard(i + 1, 1200);
-        else
-            room(i - 2, 5, 1500, 1500, 0);
+    for (int i = 0; i < 8; i++) {
+        pixels = plates[i];
+        if (i < 3) {
+            postcard(i + 1, 0);
+        } else if (i < 7) {
+            // A neutral home beacon. Do not freeze any clock, BLE state,
+            // battery, mood, work data or quota into the nested display.
+            sea(i - 3, 0, 0);
+            cael(94, 159, 0, 5, 1300, i - 3);
+            box(104, 125, 8, 8, mint);
+            box(106, 127, 4, 4, ink);
+            yaya(183, 164, 0, 5, 0, 0);
+            box(0, 156, 240, 8, 0x2f4155);
+            box(0, 156, 240, 2, 0xffbe71);
+            infinityMark(120, 190, cream);
+            wordmark();
+            box(0, 282, 240, 38, ink);
+            center(291, "HOME", mint, 2);
+        } else {
+            box(0, 0, 240, 320, ink);
+            planet();
+        }
+    }
+    // Composite back to front so even the tiny screens inside the next
+    // passport already show their own destination, down to the last pixel.
+    for (int i = 2; i >= 0; --i) {
+        const auto *next = plates[i == 2 ? 5 : i + 1];
+        for (int y = 0; y < 24; ++y)
+            for (int x = 0; x < 18; ++x)
+                plates[i][(117 + y) * 240 + 99 + x] = next[(y * 320 / 24) * 240 + x * 240 / 18];
+    }
+    for (auto &canvas : plates) {
         for (int y = 0; y < 320; y++) {
             idx.push_back((unsigned)runs.size());
             for (int x = 0; x < 240;) {

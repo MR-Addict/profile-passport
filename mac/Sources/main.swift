@@ -1,33 +1,23 @@
 import AppKit
+import Combine
 
 final class Application: NSObject, NSApplicationDelegate {
     private var item: NSStatusItem!
     private var popover: StatusPopover!
     private let station = Station()
-    private var animation: Timer?
+    private var icon: AnyCancellable?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         item = NSStatusBar.system.statusItem(withLength: 29)
         guard let button = item.button else { return }
-        button.image = StationArt.icon()
+        icon = station.motion.$frame.map(\.icon).removeDuplicates().sink { [weak button] pose in
+            button?.image = StationArt.icon(pose)
+        }
         button.toolTip = "Cael Station"
         button.setAccessibilityLabel("Cael Station")
         button.setAccessibilityIdentifier("cael.status")
         popover = StatusPopover(station: station, button: button) { [weak self] in self?.uninstall() }
-        station.onFlight = { [weak self] in self?.celebrate() }
         station.start()
-    }
-
-    private func celebrate() {
-        animation?.invalidate()
-        var frame = 0
-        let timer = Timer(timeInterval: 0.045, repeats: true) { [weak self] timer in
-            frame += 1
-            self?.item.button?.image = StationArt.icon(frame: frame)
-            if frame >= 30 { timer.invalidate() }
-        }
-        RunLoop.main.add(timer, forMode: .common)
-        animation = timer
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

@@ -67,8 +67,8 @@ inline Blocking direct(int ms, int pose, int t) {
         a.faceX = reach / 31;
         a.faceY = 1 + gather / 55;
         if (t > 1790 && t < 2020) a.lid = 3;
-        a.propX = 74 - tween(0, 12, t, 900, 1230) + tween(0, 18, t, 1740, 2300);
-        a.propY = 64 + tween(0, 15, t, 900, 1210) + tween(0, 9, t, 1810, 2300);
+        a.propX = 74 - tween(0, 12, t, 900, 1230) + tween(0, 18, t, 1740, 2200);
+        a.propY = 64 + tween(0, 15, t, 900, 1210) + tween(0, 9, t, 1810, 2200);
         if (t >= 1210 && t < 1810) a.propY += folds;
         a.rightX = tween(70, a.propX + 6, reach, 0, 100);
         a.rightY = tween(89, a.propY + 5, reach, 0, 100);
@@ -162,7 +162,20 @@ inline void drawCael(int x, int y, int ms, int pose, int t, int phase) {
     features(hx, hy, a.gaze, a.look, a.lid, a.expression);
     fringe.put(hx, hy, phase);
     int cushion = busy && ms % 1600 < 230 ? 1 : 0;
-    phones.put(hx, hy + cushion, phase);
+    if (stretch) {
+        // Slide the cup off the ear and let the band settle behind the collar.
+        int lift = tween(0, 100, t, 120, 570) - tween(0, 100, t, 1400, 1880);
+        if (lift < 45) phones.put(hx - lift / 4, hy - lift / 5, phase);
+        else {
+            int cy = hy + 40 + (lift - 45) / 2;
+            line(hx + 11, cy - 5, hx + 31, cy + 4, palette[edge]);
+            oval(hx + 15, cy, 10, 11, palette[edge]);
+            oval(hx + 15, cy, 8, 9, palette[ivory]);
+            oval(hx + 16, cy, 6, 7, palette[coal]);
+            box(hx + 14, cy - 2, 2, 5, palette[orange]);
+            box(hx + 17, cy - 1, 2, 3, palette[glow]);
+        }
+    } else phones.put(hx, hy + cushion, phase);
     if (busy) {
         // Damped cup movement and a working equalizer inside the driver.
         const int heights[3] = {5, 7, 5};
@@ -196,7 +209,7 @@ inline void drawCael(int x, int y, int ms, int pose, int t, int phase) {
             box(u + 16, v - 3, 4, 8, palette[mahogany]);
             box(u + 15, v - 2, 5, 6, palette[skin]);
             box(u + 15, v - 2, 4, 2, palette[light]);
-        } else if (t >= 900 && t <= 2300)
+        } else if (t >= 900 && t < 2300)
             foldPaper(u, v, t, phase);
     }
     shoulder.put(x, y, phase);

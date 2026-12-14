@@ -1,35 +1,58 @@
 import AppKit
 
 enum StationArt {
-    // The menu extra stays a template at every frame, including the wink.
-    static func icon(frame: Int = 0) -> NSImage {
+    enum Pose: CaseIterable { case closed, half, ready, left, right, pressed, spring, spark }
+
+    // Cache a small set of template masks. AppKit supplies the correct ink in
+    // both menu bar appearances, including when selected.
+    private static let masks = Dictionary(uniqueKeysWithValues: Pose.allCases.map { ($0, mask($0)) })
+    static func icon(_ pose: Pose = .closed) -> NSImage { masks[pose]! }
+
+    private static func mask(_ pose: Pose) -> NSImage {
         let image = NSImage(size: NSSize(width: 20, height: 18), flipped: true) { _ in
+            NSGraphicsContext.current?.cgContext.setShouldAntialias(false)
             NSColor.black.setFill()
             func pixel(_ x: Int, _ y: Int, _ w: Int, _ h: Int) {
                 NSRect(x: x, y: y, width: w, height: h).fill()
             }
-            // Clip, two rails and the rounded base of the Passport.
-            pixel(7, 0, 6, 4)
-            pixel(4, 2, 2, 2)
-            pixel(14, 2, 2, 2)
-            pixel(2, 4, 2, 12)
-            pixel(16, 4, 2, 12)
-            pixel(3, 3, 1, 1)
-            pixel(16, 3, 1, 1)
-            pixel(3, 16, 14, 1)
+            let spread = pose == .closed ? 0 : pose == .half ? 1 : 2
+            // Sliding jaws and an inset clasp over the two-stage workbench.
+            pixel(7, 0, 6, 1)
+            pixel(7, 1, 1, 2)
+            pixel(12, 1, 1, 2)
+            pixel(5, 3, 10, 1)
+            for left in [true, false] {
+                let x = left ? 2 - spread : 16 + spread
+                let n = left ? 1 : -1
+                let down = (left ? pose == .left : pose == .right) ? 3 : 0
+                pixel(x + n, 4 + down, 2, 1)
+                pixel(x, 5 + down, 2, 9 - down)
+                pixel(x + n, 14, 2, 2)
+                if spread > 0 { pixel(x + n * 2, 6 + down, 1, 2) }
+            }
+            pixel(3 - spread, 16, 14 + spread * 2, 1)
             pixel(4, 17, 12, 1)
-            // A seedling peeking out of the badge.
-            let y = (3...8).contains(frame) || (15...18).contains(frame) ? -1 : 0
-            pixel(10, 6 + y, 4, 1)
-            pixel(9, 7 + y, 4, 1)
-            pixel(9, 8 + y, 2, 1)
-            pixel(7, 9 + y, 6, 1)
-            pixel(6, 10 + y, 8, 1)
-            pixel(5, 11 + y, 2, 2)
-            pixel(9, 11 + y, 2, 2)
-            pixel(13, 11 + y, 2, 2)
-            if (8...14).contains(frame) { pixel(11, 11 + y, 2, 1) }
-            pixel(6, 13 + y, 8, 1)
+            // The leaf lifts off the carriage, then the feet settle back.
+            let lift = pose == .spring || pose == .spark ? 2 : pose == .pressed ? -1 : 0
+            let y = 11 - lift
+            if lift <= 0 { pixel(10, y - 5, 4, 1) }
+            pixel(lift > 0 ? 10 : 9, y - 4, 4, 1)
+            pixel(9, y - 3, 2, 1)
+            pixel(7, y - 2, 6, 1)
+            pixel(6, y - 1, 8, 1)
+            pixel(5, y, 2, 2)
+            pixel(9, y, 2, 2)
+            pixel(13, y, 2, 2)
+            if pose == .spark { pixel(11, y, 2, 1) }
+            pixel(6, y + 2, 8, 1)
+            if pose == .spark {
+                pixel(17, 0, 1, 5)
+                pixel(15, 2, 5, 1)
+            }
+            if lift > 0 {
+                pixel(7, 14, 2, 1)
+                pixel(11, 14, 2, 1)
+            }
             return true
         }
         image.isTemplate = true

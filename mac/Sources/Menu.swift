@@ -133,43 +133,94 @@ private struct DeviceSummary: View {
     let name: String
     let report: DeviceReport?
     let status: String
-    var selectable = false
+    var workshop: StationMotion?
 
     private var battery: String { report?.battery.map { "\($0)%" } ?? "—" }
 
+    private var charge: some View {
+        HStack(spacing: 5) {
+            let percent = report?.battery
+            let color: Color = percent.map { $0 <= 12 ? Color.coral : .mintLight } ?? .pale
+            HStack(spacing: 1) {
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 2).strokeBorder(color, lineWidth: 1.5)
+                    if let percent {
+                        Rectangle().fill(color).frame(width: 15 * CGFloat(percent) / 100, height: 6).padding(.leading, 3)
+                    }
+                }.frame(width: 21, height: 12)
+                Rectangle().fill(color).frame(width: 2, height: 5)
+            }
+            Text(battery).font(.system(size: 13, weight: .bold, design: .monospaced)).foregroundStyle(color)
+        }
+        .fixedSize()
+        .accessibilityElement().accessibilityLabel("工牌电量")
+        .accessibilityValue(report?.battery == nil ? "未知" : battery)
+    }
+
     var body: some View {
+        // Leave enough room for a two-line permission or pairing instruction.
+        let wide = workshop != nil && (report != nil || status.count <= 14)
         HStack(spacing: 10) {
-            Image(nsImage: StationArt.passport).interpolation(.none)
-                .saturation(report == nil ? 0 : 1).accessibilityHidden(true)
+            if let workshop, wide {
+                MiniWorkshop(motion: workshop)
+                    .saturation(report == nil ? 0.18 : 1)
+                    .brightness(report == nil || report?.phase == 2 ? -0.20 : 0)
+            } else {
+                Image(nsImage: StationArt.passport).interpolation(.none)
+                    .saturation(report == nil ? 0 : 1).accessibilityHidden(true)
+            }
             VStack(alignment: .leading, spacing: 3) {
-                Text(name.isEmpty ? "Cael Passport" : name)
-                    .font(.system(size: 15, weight: .bold)).lineLimit(1).truncationMode(.middle)
+                HStack(spacing: 5) {
+                    Text(name.isEmpty ? "Cael Passport" : name)
+                        .font(.system(size: 15, weight: .bold)).lineLimit(1).truncationMode(.middle)
+                    Spacer(minLength: 0)
+                    if wide { charge }
+                }
                 HStack(spacing: 5) {
                     Rectangle().fill(report == nil ? Color.pale : .mintLight).frame(width: 6, height: 6)
                     Text(status).foregroundStyle(Color.pale).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }.font(.system(size: 12))
             }
-            Spacer(minLength: 0)
-            HStack(spacing: 5) {
-                let percent = report?.battery
-                let color: Color = percent.map { $0 <= 12 ? Color.coral : .mintLight } ?? .pale
-                HStack(spacing: 1) {
-                    ZStack(alignment: .leading) {
-                        RoundedRectangle(cornerRadius: 2).strokeBorder(color, lineWidth: 1.5)
-                        if let percent {
-                            Rectangle().fill(color).frame(width: 15 * CGFloat(percent) / 100, height: 6).padding(.leading, 3)
-                        }
-                    }.frame(width: 21, height: 12)
-                    Rectangle().fill(color).frame(width: 2, height: 5)
-                }
-                Text(battery).font(.system(size: 13, weight: .bold, design: .monospaced)).foregroundStyle(color)
-                if selectable { Image(systemName: "chevron.right").font(.caption2).foregroundStyle(Color.pale) }
+            if !wide { charge }
+            if workshop != nil {
+                Image(systemName: "chevron.right").font(.caption2).foregroundStyle(Color.pale)
             }
-            .accessibilityElement().accessibilityLabel("工牌电量")
-            .accessibilityValue(report?.battery == nil ? "未知" : battery)
         }
-        .padding(.horizontal, 10).padding(.vertical, 9)
-        .background(Color.steel.opacity(0.78), in: RoundedRectangle(cornerRadius: 9))
+        .padding(.leading, wide ? 0 : 10).padding(.trailing, 10)
+        .padding(.vertical, wide ? 0 : 9)
+        .background(Color.steel.opacity(0.78))
+        .clipShape(RoundedRectangle(cornerRadius: 9))
+    }
+}
+
+private struct LaunchLabel: View {
+    @ObservedObject var motion: StationMotion
+
+    var body: some View {
+        let t = motion.frame.launchMS ?? -1
+        let reduced = motion.frame.reduced
+        let pull = t >= 0 && t < 300 ? t / 35 : 0
+        let fly = min(30, max(0, (t - 300) / 6))
+        let reset = min(20, max(0, (t - 720) / 12))
+        ZStack {
+            Text("发纸飞机").offset(x: 10)
+            Image(systemName: "paperplane.fill")
+                .offset(x: CGFloat(-34 - pull + (reset > 0 ? reset - 20 : fly)),
+                        y: CGFloat(reset > 0 ? 20 - reset : -fly))
+                .opacity(t >= 480 && t < 720 ? 0 : 1)
+            if t >= 0 {
+                Canvas { context, size in
+                    for i in 0..<4 where reduced || t > i * 65 && t < 870 + i * 45 {
+                        for x in [8 + i * 4, Int(size.width) - 10 - i * 4] {
+                            let stripe = CGRect(x: x, y: 14 - i, width: 2, height: 6 + i * 2)
+                            context.fill(Path(stripe), with: .color(.ink.opacity(0.62)))
+                        }
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity).frame(height: 35).clipped()
+        .accessibilityElement().accessibilityLabel("发纸飞机")
     }
 }
 
@@ -333,7 +384,7 @@ struct MenuView: View {
 
     private var homeSummary: some View {
         Button { navigation.page = .connection } label: {
-            DeviceSummary(name: link.name, report: report, status: status, selectable: true)
+            DeviceSummary(name: link.name, report: report, status: status, workshop: station.motion)
         }.buttonStyle(.plain).help("连接管理").accessibilityIdentifier("cael.device")
             .accessibilityLabel("\(link.name)，\(status)，连接管理")
             .accessibilityValue(report?.battery.map { "电量 \($0)%" } ?? "电量未知")
@@ -446,8 +497,8 @@ struct MenuView: View {
                 }.buttonStyle(ActionStyle()).disabled(!canEdit)
                     .accessibilityIdentifier("cael.power")
                 Button { station.send(.manual) } label: {
-                    Label("发纸飞机", systemImage: "paperplane.fill")
-                }.buttonStyle(ActionStyle(primary: true)).disabled(!canEdit || standby)
+                    LaunchLabel(motion: station.motion)
+                }.buttonStyle(ActionStyle(primary: true)).disabled(!station.canSend)
                     .accessibilityIdentifier("cael.plane")
             }
         }.padding(.top, 11)

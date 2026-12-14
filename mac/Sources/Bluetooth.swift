@@ -303,10 +303,10 @@ final class BadgeLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBP
         flush()
     }
 
-    func post(_ event: Event.Kind) {
-        guard ready else { return }
-        outbox.post(event)
+    func post(_ event: Event.Kind) -> Bool {
+        guard ready, outbox.post(event) else { return false }
         flush()
+        return true
     }
 
     private func flush() {

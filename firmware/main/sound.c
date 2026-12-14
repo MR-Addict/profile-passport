@@ -1,5 +1,6 @@
 #include "sound.h"
 #include "audio_gate.h"
+#include "effects.h"
 #include "bsp_audio.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -11,7 +12,6 @@
 #include <stdlib.h>
 
 #define TAG "cael.audio"
-#define RATE 16000
 #define CHUNK 160
 typedef struct {
     int effect;
@@ -54,55 +54,15 @@ static void meter(const Burst *burst) {
     intensity = 0;
 }
 
-typedef struct { uint16_t hz; uint8_t duration; } Note;
-static const Note tap[] = {{1109,34}, {0,0}};
-static const Note chime[] = {{659,80}, {988,105}, {0,0}};
-static const Note flight[] = {{554,55},{740,60},{988,65},{1319,165},{0,0}};
-
-// round(13500 * sin(2*pi*i/256)). A 32-bit phase accumulator avoids
-// per-sample software floating point on the single-core ESP32-C3.
-static const int16_t wave[256] = {
-    0, 331, 662, 993, 1323, 1653, 1981, 2308, 2634, 2958, 3280, 3601,
-    3919, 4235, 4548, 4859, 5166, 5471, 5772, 6070, 6364, 6654, 6940, 7222,
-    7500, 7773, 8042, 8306, 8564, 8818, 9066, 9309, 9546, 9777, 10003, 10222,
-    10436, 10643, 10843, 11037, 11225, 11406, 11579, 11746, 11906, 12059, 12204, 12342,
-    12472, 12595, 12711, 12819, 12919, 13011, 13095, 13172, 13241, 13301, 13354, 13398,
-    13435, 13463, 13484, 13496, 13500, 13496, 13484, 13463, 13435, 13398, 13354, 13301,
-    13241, 13172, 13095, 13011, 12919, 12819, 12711, 12595, 12472, 12342, 12204, 12059,
-    11906, 11746, 11579, 11406, 11225, 11037, 10843, 10643, 10436, 10222, 10003, 9777,
-    9546, 9309, 9066, 8818, 8564, 8306, 8042, 7773, 7500, 7222, 6940, 6654,
-    6364, 6070, 5772, 5471, 5166, 4859, 4548, 4235, 3919, 3601, 3280, 2958,
-    2634, 2308, 1981, 1653, 1323, 993, 662, 331, 0, -331, -662, -993,
-    -1323, -1653, -1981, -2308, -2634, -2958, -3280, -3601, -3919, -4235, -4548, -4859,
-    -5166, -5471, -5772, -6070, -6364, -6654, -6940, -7222, -7500, -7773, -8042, -8306,
-    -8564, -8818, -9066, -9309, -9546, -9777, -10003, -10222, -10436, -10643, -10843, -11037,
-    -11225, -11406, -11579, -11746, -11906, -12059, -12204, -12342, -12472, -12595, -12711, -12819,
-    -12919, -13011, -13095, -13172, -13241, -13301, -13354, -13398, -13435, -13463, -13484, -13496,
-    -13500, -13496, -13484, -13463, -13435, -13398, -13354, -13301, -13241, -13172, -13095, -13011,
-    -12919, -12819, -12711, -12595, -12472, -12342, -12204, -12059, -11906, -11746, -11579, -11406,
-    -11225, -11037, -10843, -10643, -10436, -10222, -10003, -9777, -9546, -9309, -9066, -8818,
-    -8564, -8306, -8042, -7773, -7500, -7222, -6940, -6654, -6364, -6070, -5772, -5471,
-    -5166, -4859, -4548, -4235, -3919, -3601, -3280, -2958, -2634, -2308, -1981, -1653,
-    -1323, -993, -662, -331,
-};
-
 static void play(const Burst *burst) {
     int16_t block[CHUNK];
-    const Note *score = burst->effect == 1 ? tap : burst->effect == 2 ? chime : flight;
-    for (; score->duration; ++score) {
-        int length = score->duration * (RATE / 1000);
-        uint32_t phase = 0;
-        uint32_t step = ((uint64_t)score->hz << 32) / RATE;
-        for (int start = 0; start < length; start += CHUNK) {
+    for (const Note *note = effects[burst->effect]; note->ms; ++note) {
+        Tone tone = begin_tone(*note);
+        while (tone.position < tone.length) {
             if (cancelled(burst)) return;
-            int n = length - start > CHUNK ? CHUNK : length - start;
-            for (int i = 0; i < n; ++i) {
-                int t = start + i;
-                int gain = 32768 * (length - t) / length;
-                if (t < 64) gain = gain * t / 64;
-                block[i] = (int16_t)(wave[phase >> 24] * gain / 32768);
-                phase += step;
-            }
+            int n = tone.length - tone.position;
+            if (n > CHUNK) n = CHUNK;
+            for (int i = 0; i < n; ++i) block[i] = next_sample(&tone);
             if (cancelled(burst) || bsp_audio_write(block, 2*n) != ESP_OK) return;
         }
     }
@@ -148,7 +108,7 @@ int sound_service(int effect, bool mic, bool mute) {
     }
     if (mute) return 0;
     bool start = gate.capturing && !was_capturing;
-    if (start || (effect && !mic)) {
+    if (start || effect_allowed(effect, mic)) {
         Burst request = { start ? 0 : effect, esp_timer_get_time() + 3000000, gate.generation };
         xQueueOverwrite(requests, &request);
     }

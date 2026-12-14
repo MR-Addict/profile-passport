@@ -27,8 +27,9 @@
 
 #define TAG "cael"
 #define ROWS 20
-typedef struct { uint32_t at; uint8_t key, down; } Button;
-typedef struct { uint32_t count, keys, max_us; uint64_t total_us; } Stats;
+#define KEY_QUEUE_SIZE 16
+typedef struct { int64_t at_us; uint8_t key, down; } Button;
+typedef struct { uint32_t count, keys, max_us; uint64_t total_us; int64_t finished_us; } Stats;
 static QueueHandle_t keys;
 static SemaphoreHandle_t transferred;
 static uint16_t *line[2];
@@ -38,7 +39,7 @@ static uint32_t millis(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
 
 static void button(bsp_btn_t id, bsp_btn_ev_t event, void *unused) {
     if (event != BSP_BTN_PRESS && event != BSP_BTN_RELEASE) return;
-    Button input = {millis(), (uint8_t)id, event == BSP_BTN_PRESS};
+    Button input = {esp_timer_get_time(), (uint8_t)id, event == BSP_BTN_PRESS};
     xQueueSend(keys, &input, 0);
 }
 
@@ -56,7 +57,7 @@ static void lcd_start(void) {
     esp_lcd_panel_io_callbacks_t hooks = { .on_color_trans_done = finished };
     ESP_ERROR_CHECK(esp_lcd_panel_io_register_event_callbacks(bsp_display_io(), &hooks, NULL));
     for (unsigned i = 0; i < 2; i++) {
-        line[i] = heap_caps_malloc(BSP_LCD_W * ROWS * sizeof(uint16_t), MALLOC_CAP_DMA);
+        line[i] = heap_caps_aligned_alloc(4, BSP_LCD_W * ROWS * sizeof(uint16_t), MALLOC_CAP_DMA);
         if (!line[i]) ESP_ERROR_CHECK(ESP_ERR_NO_MEM);
     }
 }
@@ -73,13 +74,13 @@ static void render(int y, int end, Stats *stats) {
     for (; y < end; y += ROWS, ++strip) {
         const int n = (end - y) < ROWS ? (end - y) : ROWS;
         uint16_t *p = line[strip & 1];
-        badge_render(p, y, n);
-        for (int i = 0; i < BSP_LCD_W * n; ++i) p[i] = __builtin_bswap16(p[i]);
+        badge_render(p, y, n); // CAEL_LCD_WIRE_ORDER produces DMA-ready bytes.
         if (strip) wait_for_spi(); // rendering overlapped the previous transfer
         ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(bsp_display_panel(), 0,y,BSP_LCD_W,y+n,p));
     }
     wait_for_spi();
-    uint32_t us = (uint32_t)(esp_timer_get_time() - start);
+    stats->finished_us = esp_timer_get_time();
+    uint32_t us = (uint32_t)(stats->finished_us - start);
     stats->total_us += us;
     stats->count++;
     if (us > stats->max_us) stats->max_us = us;
@@ -219,7 +220,7 @@ void app_main(void) {
     if (!writable) ESP_LOGW(TAG, "NVS unavailable. Offline mode, existing data unchanged");
     ESP_LOGI(TAG, "Boot reason %d", esp_reset_reason());
     lcd_start();
-    keys = xQueueCreate(16, sizeof(Button));
+    keys = xQueueCreate(KEY_QUEUE_SIZE, sizeof(Button));
     bool controls = keys && bsp_button_init(button, NULL) == ESP_OK;
     if (!controls) ESP_LOGE(TAG, "Buttons unavailable");
     badge_init(millis(), prefs);
@@ -240,17 +241,25 @@ void app_main(void) {
     bool first = true;
     while (true) {
         Button event;
-        while (controls && xQueueReceive(keys, &event, 0)) {
+        int64_t pressed[KEY_QUEUE_SIZE];
+        unsigned n = 0;
+        while (controls && n < KEY_QUEUE_SIZE && xQueueReceive(keys, &event, 0)) {
             uint32_t before = badge_prefs();
-            badge_key(event.at, event.key, event.down);
+            badge_key((uint32_t)(event.at_us / 1000), event.key, event.down);
             if (before != badge_prefs())
                 ESP_LOGI(TAG, "Local edit device_us=%" PRId64, esp_timer_get_time());
-            if (event.down) ++stats.keys;
+            if (event.down) pressed[n++] = event.at_us;
         }
+        stats.keys += n;
         uint32_t now = millis();
         bool event_frame = radio_poll(now, badge_bluetooth());
         badge_sensors(soc, tx, ty, level);
         bool draw = present(now, event_frame, &outputs, &stats, &level);
+        // Match each debounced press only to the first frame containing it.
+        // Log elapsed time alone, never the key, passcode or display contents.
+        for (unsigned i = 0; draw && i < n; ++i)
+            if (stats.finished_us >= pressed[i])
+                ESP_LOGI(TAG, "Key frame us=%" PRId64, stats.finished_us - pressed[i]);
         radio_publish(millis());
         save_settings(writable, now);
         if (now - log_at >= (first ? 1500 : 10000)) {

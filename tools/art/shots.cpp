@@ -12,7 +12,11 @@ int main(int argc, char **argv) {
         d.update(1250);
     }
     if (!strcmp(action, "wave")) d.key(1300, 2);
-    if (!strcmp(action, "letter")) badge_receive(1300, "E2,1");
+    if (!strcmp(action, "letter")) {
+        ++d.boats;
+        d.update(1300);
+        badge_receive(1300, "E2,1");
+    }
     if (!strcmp(action, "zoom")) d.key(1300, 1);
     if (!strcmp(action, "peek") || !strcmp(action, "dual")) {
         d.dual = !strcmp(action, "dual");
@@ -20,15 +24,17 @@ int main(int argc, char **argv) {
         badge_key(1300, 2, 1);
     }
     if (!strcmp(action, "pair")) badge_passkey(123456);
+    const uint32_t target = 1300 + (argc > 5 ? atoi(argv[5]) : 1440);
     if (!strcmp(action, "wind")) {
         badge_key(1300, 0, 1);
         badge_sensors(78, 0, 0, 99);
+        for (uint32_t t = 1820; t < target; t += 50) d.run(t);
     }
     if (!strcmp(action, "menu")) badge_key(1300, 1, 1);
     if (!strcmp(action, "coffee")) {
         d.idle = 1;
         d.update(1300);
     }
-    d.run(1300 + (argc > 5 ? atoi(argv[5]) : 1440), 1);
+    d.run(target, 1);
     d.write();
 }

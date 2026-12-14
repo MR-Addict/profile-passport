@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>CAEL · 工牌实测回放</title>
+<style>
+:root { color-scheme: dark; --mint:#84e5c4; --gold:#ffb166; --sky:#a2bdc9; --grid:#2b4556; }
+* { box-sizing:border-box }
+body { color:#fff3db; background:#09141e; font:15px/1.5 system-ui,sans-serif; margin:0; font-variant-numeric:tabular-nums }
+main { max-width:920px; margin:auto; padding:clamp(16px,4vw,36px) }
+.row { display:flex; align-items:center; gap:8px 16px; flex-wrap:wrap; justify-content:space-between }
+h1 { margin:0; font-size:clamp(18px,4vw,26px) }
+b { color:var(--gold); font-family:monospace; letter-spacing:.08em }
+h2,output { margin:0; font-size:16px; font-weight:550 }
+section { margin-top:20px }
+p,small { font-size:13px; color:var(--sky) }
+p { margin:6px 0 12px }
+svg { display:block; width:100%; height:114px; overflow:visible; margin-top:5px; cursor:crosshair }
+line { stroke:var(--grid) }
+text { fill:var(--sky); font-size:12px }
+path { fill:none; stroke-width:1.8; stroke:var(--mint); stroke-linejoin:round }
+path+path { stroke:var(--gold); stroke-dasharray:5 2 }
+.at { stroke:currentColor }
+.legend,output { display:flex; flex-wrap:wrap; gap:2px 12px }
+.legend span::before { content:''; display:inline-block; width:15px; border-top:2px solid var(--mint); margin:0 6px 4px 0 }
+.legend span+span::before { border-color:var(--gold); border-top-style:dashed }
+.controls { margin-top:22px; display:flex; gap:14px; align-items:center; flex-wrap:wrap }
+button { color:#09141e; background:var(--mint); font:inherit; font-weight:600; min-height:44px; padding:0 18px; border:0; border-radius:10px; cursor:pointer }
+input { accent-color:var(--mint); flex:1; min-width:80px; height:40px; margin:0 }
+time { font-family:monospace; font-size:15px }
+@media(max-width:540px) { input { order:3; flex-basis:100% } .controls { justify-content:space-between; gap:6px } }
+</style>
+<main>
+  <div class="row"><h1><b>CAEL</b>　工牌实测回放</h1><span id="status"></span></div>
+  <p id="summary"></p>
+  <div id="plots"></div>
+  <div class="controls">
+    <button type="button">回放</button>
+    <input aria-label="设备运行时间" type="range" min="0" step="1">
+    <time></time>
+  </div>
+  <small>横轴为设备运行时长，按相邻健康记录计算。熄屏期间没有绘制的区间以断线显示耗时。</small>
+</main>
+<script>
+const samples = /*SAMPLES*/[];
+const $ = selector => document.querySelector(selector);
+const format = t => [Math.floor(t/3600000),Math.floor(t/60000)%60,Math.floor(t/1000)%60]
+  .map(n=>String(n).padStart(2,'0')).join(':');
+const total = samples.at(-1)[0];
+const range = $('input');
+range.max = samples.length - 1;
+$('#summary').textContent = format(total) + ' · ' + samples.length + ' 个采样区间 · 横轴为时分秒';
+
+function plot(title,unit,start,labels,step) {
+  const section = document.createElement('section');
+  section.innerHTML = '<div class="row"><h2>'+title+' · '+unit+'</h2><output></output></div>'+
+    '<small class="legend">'+labels.map(x=>'<span>'+x+'</span>').join('')+'</small>'+
+    '<svg role="img" aria-label="'+title+'随设备运行时间变化，单位 '+unit+'"></svg>';
+  $('#plots').append(section);
+  const svg = section.querySelector('svg'), output = section.querySelector('output');
+  const values = samples.flatMap(row=>row.slice(start,start+labels.length)).filter(n=>n!==null);
+  const lo = values.length ? Math.floor(Math.min(...values)/step)*step : 0;
+  const hi = Math.max(lo+step, values.length ? Math.ceil(Math.max(...values)/step)*step : step);
+  const y = v => 86-(v-lo)/(hi-lo)*76;
+  const x = t => 38+(svg.clientWidth-48)*t/total;
+  function draw() {
+    const grid = [lo,(lo+hi)/2,hi].map(v=>'<line x1="38" x2="'+x(total)+'" y1="'+y(v)+'" y2="'+y(v)+'"/>'+
+      '<text x="31" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>').join('');
+    const ticks = (svg.clientWidth < 460 ? [0,.5,1] : [0,.25,.5,.75,1]).map(f=>
+      '<text x="'+x(f*total)+'" y="108" text-anchor="'+(f===0?'start':f===1?'end':'middle')+'">'+format(f*total)+'</text>').join('');
+    svg.innerHTML = grid + ticks + labels.map((_,i)=>{
+      let line='',previous=null,from=0;
+      for (const row of samples) {
+        const v=row[start+i];
+        if (v!==null) line+=(previous===null?'M':'L')+x(from)+','+y(v)+'H'+x(row[0]);
+        previous=v;
+        from=row[0];
+      }
+      return '<path d="'+line+'"/>';
+    }).join('')+'<line class="at" y1="6" y2="87"/>';
+    cursor(samples[+range.value]);
+  }
+  function cursor(row) {
+    const marker=svg.querySelector('.at');
+    if (!marker) return;
+    marker.setAttribute('x1',x(row[0]));
+    marker.setAttribute('x2',x(row[0]));
+    output.textContent=labels.map((label,i)=>label+' '+(row[start+i]?.toFixed(2) ?? '—')).join('　');
+  }
+  svg.onclick = e => {
+    const t = (e.clientX-svg.getBoundingClientRect().left-38)/(svg.clientWidth-48)*total;
+    const n = samples.findIndex(r=>r[0]>=t);
+    pause(); show(n<0?samples.length-1:n);
+  };
+  new ResizeObserver(draw).observe(svg);
+  return cursor;
+}
+const plots = [plot('刷新率','FPS',1,['区间帧率'],5), plot('绘制与传输','ms',2,['平均','峰值'],10),
+  plot('可用堆','KiB',4,['当前','开机以来最低'],10)];
+function show(i) {
+  const row=samples[i];
+  range.value=i;
+  range.setAttribute('aria-valuetext',format(row[0]));
+  $('time').textContent=format(row[0])+' / '+format(total);
+  $('#status').textContent=['亮屏','入睡','熄屏','唤醒','低亮'][row[6]]+(row[7]?' · 蓝牙已认证':' · 蓝牙未认证');
+  plots.forEach(f=>f(row));
+}
+let timer;
+function pause() {
+  clearInterval(timer); timer=undefined; $('button').textContent='回放';
+}
+range.oninput=()=>{ pause(); show(+range.value) };
+$('button').onclick=()=>{
+  if (timer) return pause();
+  let i=+range.value===samples.length-1 ? 0 : +range.value;
+  show(i);
+  $('button').textContent='暂停';
+  const start=performance.now(), offset=samples[i][0];
+  timer=setInterval(()=>{
+    const t=offset+(performance.now()-start)*total/20000;
+    while (i<samples.length-1 && samples[i+1][0]<=t) ++i;
+    show(i);
+    if (i===samples.length-1) pause();
+  },50);
+};
+show(samples.length-1);
+</script>
+</html>

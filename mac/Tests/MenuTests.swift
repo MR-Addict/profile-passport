@@ -5,6 +5,7 @@ import SwiftUI
 // These fixtures never start the radio, the event listener or the CLI.
 @MainActor
 func menuLayoutTests() throws {
+    motionTests()
     let station = Station()
     let now = Int(Date().timeIntervalSince1970)
     let week = QuotaWindow(minutes: 10080, remaining: 83, reset: now + 369_000)
@@ -56,7 +57,22 @@ func menuLayoutTests() throws {
     station.apply(.success(Quota(sampled: now, windows: [week, short])))
     station.simulateSession()
     station.link.simulateReport(device)
+    var demo = WorkshopTimeline()
+    demo.set(awake: true, busy: true, at: 0)
+    station.motion.freeze(demo.sample(at: 500, visible: true, reduced: false).frame)
     try capture("station")
+    if CommandLine.arguments.contains("--motion-preview") {
+        for frame in 0..<108 {
+            if frame == 32 { demo.launch(manual: true, at: 1600) }
+            let sample = demo.sample(at: frame * 50, visible: true, reduced: false).frame
+            station.motion.freeze(sample)
+            try capture(String(format: "workshop-%03d", frame))
+            let image = StationArt.icon(sample.icon)
+            let bitmap = NSBitmapImageRep(data: image.tiffRepresentation!)!
+            let path = URL(fileURLWithPath: String(format: ".build/icon-%03d.png", frame))
+            try bitmap.representation(using: .png, properties: [:])!.write(to: path)
+        }
+    }
     popoverTests(station)
     try capture("menu-compact", screen: NSSize(width: 371, height: 459))
     try capture("menu-settings", page: .settings)
@@ -112,7 +128,14 @@ private func popoverTests(_ station: Station) {
     let events = NSEvent.EventTypeMask(rawValue: UInt64(button.sendAction(on: [])))
     precondition(events.contains(.leftMouseDown) && !events.contains(.leftMouseUp))
     button.sendAction(on: events)
-    func settle() { RunLoop.main.run(until: Date().addingTimeInterval(0.08)) }
+    // AppKit can defer sizing past one run-loop turn while rendering fixtures.
+    // Wait for the requested geometry and keep all assertions below.
+    func settle(until ready: () -> Bool = { true }) {
+        let deadline = Date().addingTimeInterval(1)
+        repeat {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.08))
+        } while !ready() && Date() < deadline
+    }
 
     button.performClick(nil)
     panel.contentViewController?.view.window?.alphaValue = 0
@@ -124,8 +147,8 @@ private func popoverTests(_ station: Station) {
     for page in [StationPage.home, .settings, .standby, .settings, .connection, .forget, .connection,
                  .home, .settings, .uninstall, .uninstallFailed, .home] {
         status.navigation.page = page
-        settle()
         let size = StationLayout.popover(in: screen.size, station: station, page: page)
+        settle { host.bounds.size == size && panel.contentSize == size }
         let frame = host.window!.frame
         precondition(host.bounds.size == size && panel.contentSize == size,
                      "Unexpected \(page) host \(host.bounds.size) panel \(panel.contentSize), expected \(size)")
@@ -146,9 +169,61 @@ private func popoverTests(_ station: Station) {
     button.performClick(nil)
     settle()
     precondition(!panel.isShown)
-    let icon = StationArt.icon()
-    precondition(icon.isTemplate && icon.size.height == 18)
-    precondition(icon.tiffRepresentation == StationArt.icon(frame: 30).tiffRepresentation)
-    precondition(icon.tiffRepresentation != StationArt.icon(frame: 6).tiffRepresentation)
     print("PASS live NSPopover heights, top anchor, navigation, status button toggles and template animation")
+}
+
+@MainActor
+private func motionTests() {
+    var track = WorkshopTimeline()
+    func frame(_ ms: Int, visible: Bool = true, reduced: Bool = false) -> WorkshopFrame {
+        track.sample(at: ms, visible: visible, reduced: reduced).frame
+    }
+    var masks = Set<Data>()
+    for pose in StationArt.Pose.allCases {
+        let icon = StationArt.icon(pose)
+        precondition(icon.isTemplate && icon.size == NSSize(width: 20, height: 18))
+        precondition(masks.insert(icon.tiffRepresentation!).inserted)
+    }
+    track.launch(manual: true, at: 0)
+    precondition(frame(1) == WorkshopFrame())
+    track.set(awake: true, busy: false, at: 0)
+    precondition(frame(120).icon == .half && frame(250).icon == .spring)
+    precondition(frame(500).icon == .ready && track.sample(at: 500, visible: true, reduced: false).interval == nil)
+    track.set(awake: true, busy: true, at: 500)
+    precondition(frame(500).icon == .right && frame(1000).icon == .left)
+    precondition(frame(500, reduced: true) == frame(750, reduced: true))
+    precondition(track.sample(at: 750, visible: true, reduced: true).interval == nil)
+    track.launch(manual: true, at: 1000)
+    precondition(frame(1000).icon == .pressed && frame(1225).icon == .spark)
+    precondition(frame(1150).launchMS == 150 && frame(2050).launchMS == nil)
+    precondition(frame(1150, reduced: true) == frame(1850, reduced: true))
+    precondition(frame(1150, visible: false).flightMS == nil)
+    for ms in [0, 899, 900, 1799, 1800, 2299, 2300, 2899, 2900, 3199] {
+        precondition(frame(1000 + ms).flightMS == ms)
+    }
+    precondition(frame(4200).flightMS == nil)
+    track.launch(manual: false, at: 4300)
+    precondition(frame(4600).launchMS == nil && frame(4600).flightMS == 300)
+    track.set(awake: false, busy: true, at: 4800)
+    precondition(frame(4800) == WorkshopFrame())
+    precondition(track.sample(at: 4800, visible: true, reduced: false).interval == nil)
+    track.set(awake: true, busy: false, at: 5000)
+    precondition(frame(5100).flightMS == nil)
+
+    var queue = Outbox()
+    for _ in 0..<64 { precondition(queue.post(.manual)) }
+    precondition(!queue.post(.manual))
+    let station = Station()
+    station.simulateSession()
+    station.motion.showWorkshop(true)
+    let before = station.snapshot
+    station.send(.manual)
+    precondition(station.motion.frame.manual && station.snapshot == before)
+    station.link.simulateReport(DeviceReport(phase: 2))
+    station.send(.manual)
+    precondition(!station.canSend && station.motion.frame == WorkshopFrame())
+    station.link.simulateReport(nil)
+    station.send(.manual)
+    precondition(!station.canSend && station.motion.frame == WorkshopFrame())
+    print("PASS template masks, mechanical deployment, work cycle, launch, reduced motion, standby and cancellation")
 }

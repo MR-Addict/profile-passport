@@ -54,8 +54,9 @@ static void windowView(int y, const Window &q, bool large) {
         strcpy(txt, "--");
     label(large ? 17 : 220 - labelW(txt, 3), large ? y + 25 : y - 4, txt, ok ? cream : pale, large ? 6 : 3);
     int by = y + (large ? 80 : 26);
+    int loaded = actor::tween(0, 34, int(s.now - s.held), 520, 850);
     for (int i = 0; i < 34; i++)
-        box(18 + 6 * i, by, 5, large ? 14 : 8, 100 * i < q.left * 34 ? bar : 0x273d48);
+        box(18 + 6 * i, by, 5, large ? 14 : 8, i < loaded && 100 * i < q.left * 34 ? bar : 0x273d48);
     int ty = by + (large ? 26 : 16);
     if (q.reset > epoch() && ok) {
         unsigned d = q.reset - epoch();
@@ -184,6 +185,7 @@ static void row(int index, int y, Icon symbol, const char *title) {
         cut(12, y - 21, 216, 45, 5, 0xbc5639);
         cut(12, y - 22, 216, 43, 5, selected);
         box(12, y - 15, 4, 30, coral);
+        if (s.key >= 0 && !s.consumed) box(19, y + 18, 202, 3, 0x169e85);
     } else {
         box(25, y + 23, 190, 1, 0x1d3445);
     }
@@ -257,6 +259,17 @@ static void settings() {
     bool main = s.menu == Menu::Settings;
     bool remove = s.menu == Menu::Unpair;
     box(0, 0, 240, 320, ground);
+    // Recessed panel, indexed side rails and four captive screws.
+    for (int d : {-1, 1}) {
+        int x = 120 + d * 112;
+        box(x, 49, 1, 201, 0x2b4451);
+        for (int j = 0; j < 33; ++j)
+            box(x - (d < 0 ? 2 : 0), 53 + j * 6, j % 4 ? 1 : 3, 1, 0x4c6470);
+        for (int y : {44, 253}) {
+            cut(x - 2, y - 2, 5, 5, 1, 0x677d88);
+            line(x - 1, y + 1, x + 1, y - 1, ink);
+        }
+    }
     box(17, 19, 5, 16, coral);
     han(30, 19, main ? "设置" : remove ? "解除配对" : "蓝牙", cream, 18);
     label(remove ? 112 : 79, 24, main ? "SETTINGS" : remove ? "UNPAIR" : "BLUETOOTH", pale);
@@ -295,18 +308,24 @@ static void wordmark() {
          "1110000000", "1111111111", "1111111111"},
         {"1110000000", "1110000000", "1110000000", "1110000000", "1110000000", "1110000000", "1110000000",
          "1110000000", "1111111111", "1111111111"}};
+    int sweep = s.act == Act::open ? int(s.now - s.start) * 270 / 1100 - 32 : -80;
+    static constexpr Color enamel[] = {0xfffceb, 0xfff8df, 0xfff3d3, cream, 0xffedc9, 0xffe2b3,
+                                       0xffebc0, 0xffe9c2, 0xffe4b9, 0xffd79d};
     for (int pass = 0; pass < 3; pass++)
         for (int g = 0; g < 4; g++)
             for (int r = 0; r < 10; r++)
                 for (int j = 0; j < 10; j++)
-                    if (mark[g][r][j] == '1') {
+                    if (mark[g][r][j] == '1' && top <= 234 + r * 5 && bottom > 225 + r * 5) {
                         int x = 23 + g * 50 + j * 4 + (9 - r) / 2, y = 225 + r * 5;
                         if (!pass)
                             box(x - 1, y + 3, 6, 7, 0x802f29);
                         else if (pass == 1)
                             box(x, y + 3, 4, 5, coral);
-                        else
-                            box(x, y, 4, 5, r < 2 ? 0xfff6df : cream);
+                        else {
+                            bool gleam = mag(x - sweep + r * 2) < 9;
+                            box(x, y, 4, 5, gleam ? 0xffffff : enamel[r]);
+                            if (r == 0 || mark[g][r - 1][j] == '0') box(x, y, 4, 1, 0xfffdec);
+                        }
                     }
     sparkle(200, 251, 7, coral);
     cut(197, 248, 7, 7, 2, coral);
@@ -314,11 +333,15 @@ static void wordmark() {
     static const char *const moods[] = {"来聊聊", "专注中", "暂时离开", "休息一下"};
     static constexpr Color tint[] = {mint, coral, 0x97b0ca, 0xffc261};
     int w = s.mood >= 2 ? 80 : 60, x = (240 - w - 18) / 2;
-    cut(x, 294, 8, 8, 2, tint[s.mood]);
+    int toggle = s.switching ? actor::tween(13, 0, int(s.now - s.switched), 0, 300) : 0;
+    if (toggle) cut(x - 15, 294, 23, 8, 2, 0x203345);
+    cut(x - toggle, 294, 8, 8, 2, tint[s.mood]);
+    box(x + 2 - toggle, 295, 4, 1, cream);
     han(x + 18, 290, moods[s.mood], cream, 20, false);
     for (int j = 0; j < 3; j++) {
-        int len = 23 - j * 6;
-        box(x - 12 - len, 294 + j * 4, len, 1, 0x365363);
-        box(240 - x + 12, 294 + j * 4, len, 1, 0x365363);
+        int len = 23 - j * 6 - toggle / 2;
+        Color c = toggle ? tint[s.mood] : 0x365363;
+        box(x - 12 - toggle - len, 294 + j * 4, len, 1, c);
+        box(240 - x + 12, 294 + j * 4, len, 1, c);
     }
 }

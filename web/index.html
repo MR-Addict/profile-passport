@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#09141e">
-  <title>CAEL · 折叠工坊</title>
+  <title>CAEL 3.1 · 机械折叠工坊</title>
   <meta name="description" content="来潮汐湾，和 Cael、芽芽打个招呼。送一架纸飞机，看它变成海上的一盏灯。">
   <link rel="canonical" href="https://mr-addict.github.io/profile-passport/">
   <link rel="icon" type="image/svg+xml" href="./src/passport.svg">
-  <meta property="og:title" content="CAEL · 折叠工坊">
+  <meta property="og:title" content="CAEL 3.1 · 机械折叠工坊">
   <meta property="og:description" content="一枚住着海边工坊的像素工牌。点一点，送一架纸飞机给 Cael。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://mr-addict.github.io/profile-passport/">
@@ -38,12 +38,16 @@
       <div class="device">
         <div class="strap" aria-hidden="true"><i></i></div>
         <div class="shell">
-          <span class="buttons" aria-hidden="true"></span>
+          <div class="lamps" aria-hidden="true"><i></i><i></i><i></i></div>
+          <button class="key" data-key="1" aria-label="侧键发射纸飞机" disabled></button>
+          <button class="key" data-key="2" aria-label="侧键切换无限工牌" aria-pressed="false" disabled></button>
+          <button class="key" data-key="0" aria-label="侧键打招呼" disabled></button>
           <button class="screen" aria-label="和 Cael 打招呼" disabled>
             <img src="/badge.png" width="240" height="320" alt="Cael 戴着耳机坐在海边工作台前，芽芽在一旁陪伴">
             <canvas id="badge" width="240" height="320" aria-hidden="true"></canvas>
           </button>
           <i class="speaker" aria-hidden="true"></i>
+          <i class="screws" aria-hidden="true"></i>
         </div>
       </div>
       <div class="controls" role="group" aria-label="与工牌互动">
@@ -63,6 +67,7 @@
           </svg><span>无限工牌</span>
         </button>
       </div>
+      <p class="sr" id="flight-status" role="status"></p>
       <p class="fallback" role="status">互动暂时无法加载，可以往下看短片。</p>
     </div>
     <nav class="daylight" aria-label="切换工坊时间">
@@ -86,10 +91,15 @@
       <svg aria-hidden="true"><use href="#plane"/></svg>
       <h2 id="heading">一架纸飞机，一盏海灯</h2>
       <p>Cael 和芽芽住在一枚工牌里，窗外就是潮汐湾。</p>
-      <p>每当 Codex 完成一个回合，Mac 菜单栏里的芽芽就眨一下眼。一架纸飞机从电脑飞来，Cael 接住它，折成小船，放进海里。</p>
+      <p>每当 Codex 完成一个回合，Mac 菜单栏里的小工坊就弹一下。一架纸飞机从电脑飞来，Cael 接住它，和两只机械臂一起折出小船。三盏灯依次亮起，咔哒一声，船飞进海湾。</p>
       <p>等到天黑，今天做完的事就亮成了一片灯海。</p>
+      <p>再点一下「无限工牌」，跟着 Cael 潜入珊瑚浅湾，飞过云顶空港，听星环电台发来信号。再点一次就能回家。</p>
     </div>
     <div class="films">
+      <button data-film="2" aria-label="播放机械折叠工坊短片">
+        <img src="/mechanics.png" width="240" height="142" alt="" loading="lazy">
+        <span class="caption"><strong>机械折叠工坊</strong><small>机械试飞 · 00:20</small></span>
+      </button>
       <button data-film="0" aria-label="播放配乐短片《一纸初光》">
         <img src="/first-light.png" width="240" height="142" alt="" loading="lazy">
         <span class="caption"><strong>一纸初光</strong><small>配乐短片 · 00:20</small></span>
@@ -106,7 +116,7 @@
     </footer>
   </section>
 </main>
-<dialog aria-label="播放短片"><button aria-label="关闭短片">×</button><video playsinline controls preload="none"></video></dialog>
+<dialog aria-label="播放短片"><button aria-label="关闭短片">×</button><video playsinline muted controls preload="none"></video></dialog>
 <script type="module" src="./src/main.ts"></script>
 </body>
 </html>

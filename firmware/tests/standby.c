@@ -1,4 +1,5 @@
 #include "audio_gate.h"
+#include "effects.h"
 #include "output.h"
 #include <assert.h>
 #include <stdio.h>
@@ -54,8 +55,36 @@ static void audio(void) {
     assert(audio_gate_update(&gate, false, false) && !gate.capturing);
 }
 
+static void scores(void) {
+    assert(!effect_allowed(0, false) && !effect_allowed(-1, false) && !effect_allowed(10, false));
+    for (int id = 1; id <= 9; ++id) {
+        assert(effect_allowed(id, false) && !effect_allowed(id, true));
+        int ms = 0, peak = 0;
+        for (int i = 0; i < 5; ++i) {
+            Note note = effects[id][i];
+            if (!note.ms) break;
+            assert(i < 4 && note.from_hz < EFFECT_RATE/2 && note.to_hz < EFFECT_RATE/2);
+            Tone tone = begin_tone(note);
+            if (id == 4) assert(tone.slide > 0);
+            if (id == 1 && note.from_hz) assert(tone.slide < 0);
+            ms += note.ms;
+            for (int j = 0; j < tone.length; ++j) {
+                int x = next_sample(&tone);
+                assert(x >= -13500 && x <= 13500);
+                if (!j || !note.from_hz) assert(!x);
+                if (x > peak) peak = x;
+            }
+        }
+        assert(peak > 4000 && ms > 0);
+        if (id == 1) assert(ms < 40);
+        // Leave room for the 100 ms DMA drain and codec suspend between cues.
+        if (id >= 4) assert(ms <= 200);
+    }
+}
+
 int main(void) {
     display();
     audio();
-    puts("Standby, wake, wrap and audio cancellation: PASS");
+    scores();
+    puts("Standby, wake, wrap, nine scores and audio cancellation: PASS");
 }
