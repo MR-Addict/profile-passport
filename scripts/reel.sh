@@ -27,6 +27,6 @@ ffmpeg -y -loglevel error -f rawvideo -pix_fmt rgb565le -s 240x320 -r 20 -i "$sc
     -vf 'format=rgb24,scale=960:1280:flags=neighbor:out_color_matrix=bt709,format=yuv420p' \
     -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
     -c:v libx264 -threads 4 -crf 13 -preset medium -movflags +faststart -c:a aac -ar 48000 -b:a 160k \
-    -metadata title="工牌的一天 · CAEL 4.0" "$scratch/CAEL.mp4"
+    -metadata title="工牌的一天 · CAEL 4.1" "$scratch/CAEL.mp4"
 ffprobe -loglevel error -show_entries stream=codec_name,duration,width,height,nb_frames "$scratch/CAEL.mp4"
 mv "$scratch/CAEL.mp4" "$scratch/badge-moods.png" "$scratch/badge-scenes.png" "$dest/"

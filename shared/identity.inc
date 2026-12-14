@@ -286,6 +286,17 @@ static void front(int phase, int ms, int rest = 0) {
     wordmark();
 }
 #include "profile-qr.inc"
+// The two stamps echo the 15-by-9 ping-pong ball display, one dot per LED.
+static void stamp(int y, const uint16_t (&rows)[9], Color light) {
+    if (y - 2 >= bottom || y + 28 <= top) return;
+    cut(174, y - 2, 48, 30, 3, 0x16354b);
+    for (int j = 0; j < 9; ++j) {
+        int v = y + j * 3;
+        if (v >= bottom || v + 2 <= top) continue;
+        for (int i = 0; i < 15; ++i)
+            box(176 + i * 3, v, 2, 2, rows[j] & (1 << (14 - i)) ? light : 0x305063);
+    }
+}
 static void reverseSide(int phase, int ms) {
     constexpr Color paper = 0xffefd2, type = 0x11293a, muted = 0x34636a;
     box(0, 0, 240, 320, ink);
@@ -297,13 +308,17 @@ static void reverseSide(int phase, int ms) {
     actor::fringe.put(12, 19, phase);
     actor::phones.put(12, 19, phase);
     label(100, 26, "CAEL", paper, 4);
-    label(101, 66, "DIGITAL SELF", moodInk[s.mood]);
+    han(100, 62, "软件工程师", moodInk[s.mood], 17);
     for (int i = 0; i < 3; ++i)
-        cut(189 + 9 * i, 66, 6, 6, 2, i < s.taps ? mint : 0x527384);
-    label(21, 106, "PROFILE", muted);
-    han(21, 118, "喜欢像素和电子玩具", type, 18);
-    label(21, 148, "SKILLS", muted);
-    label(21, 162, "C++  SWIFT  WEB", type, 2);
+        cut(192 + 9 * i, 67, 6, 6, 2, i < s.taps ? mint : 0x527384);
+    label(21, 106, "ABOUT ME", muted);
+    han(21, 118, "写代码也画电路板", type);
+    label(21, 147, "ASK ME", muted);
+    han(21, 159, "乒乓球怎么当像素", type);
+    static constexpr uint16_t code[] = {0, 0x40, 0x450, 0x848, 0x1084, 0x908, 0x510, 0x100, 0};
+    static constexpr uint16_t love[] = {0, 0x630, 0xf78, 0xff8, 0x7f0, 0x3e0, 0x1c0, 0x80, 0};
+    stamp(107, code, mint);
+    stamp(148, love, 0xff805f);
     for (int i = 0; i < 26; ++i)
         box(18 + i * 8, 186, 4, 1, 0x9f9385);
     oval(6, 186, 6, 6, ink);
@@ -321,7 +336,7 @@ static void reverseSide(int phase, int ms) {
     label(130, 233, "PASSPORT", type, 2);
     label(130, 256, "GITHUB", muted);
     label(130, 268, "MR-ADDICT", type);
-    han(130, 282, "扫码或轻碰", type, 17);
+    han(130, 282, "扫码认识我", type, 17);
 }
 static void display(int phase, int ms) {
     int t = s.flipping ? int(s.now - s.flipped) : int(kFlipMs);

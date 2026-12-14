@@ -30,13 +30,14 @@ const moodLabel = document.querySelector<HTMLElement>('.mood')!;
 const line = document.querySelector<HTMLElement>('.line')!;
 const journey = document.querySelector<HTMLElement>('.route')!;
 const moods = ['来聊聊', '专注中', '暂时离开', '休息一下'];
-const lines = ['很高兴在这里遇见你。', '等我敲完这一行。', '让芽芽陪你一会儿。', '一起看会儿海吧。'];
+const lines = [line.textContent!, '再让我调一下这个细节。', '芽芽，帮我看一下桌子。', '先放下键盘，看会儿海。'];
 const route = ['举起工牌', '珊瑚浅湾', '云顶空港', '星环电台', '返回海湾'];
 const device = document.querySelector<HTMLElement>('.device')!;
 const dialog = document.querySelector('dialog')!;
 const player = dialog.querySelector('video')!;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const baySection = document.querySelector('#bay')!;
+const stageElement = document.querySelector('.stage')!;
 
 document.querySelectorAll<HTMLButtonElement>('[data-film]').forEach(button => {
   button.onclick = () => {
@@ -88,7 +89,11 @@ async function start() {
   function update(action?: number) {
     clearTimeout(timer);
     const stamp = performance.now();
-    if (document.hidden || !visible || dialog.open) {
+    // A click can arrive just after scrolling back from the films, before
+    // IntersectionObserver has reported that the controls are visible again.
+    const pending = !visible && action !== undefined ? stageElement.getBoundingClientRect() : null;
+    const clickedInView = pending && pending.top < innerHeight && pending.bottom > 0;
+    if (document.hidden || (!visible && !clickedInView) || dialog.open) {
       pausedAt ??= stamp;
       return;
     }
@@ -125,7 +130,9 @@ async function start() {
       moodLabel.textContent = travelling ? '旅行中' : moods[mood];
       line.textContent = travelling ? route[stage] : card ? '在 GitHub 找我吧。'
         : active === 2 ? '嗨！我也看到你啦。' : active === 3 ? '让纸飞机替我问好。' : lines[mood];
-      screen.setAttribute('aria-label', travelling ? '结束旅行' : card ? 'Cael 的名片，轻点头像' : '和 Cael 打招呼');
+      screen.setAttribute('aria-label', travelling ? '结束旅行' : card
+        ? 'Cael，软件工程师。写代码也画电路板。问我乒乓球怎么当像素。轻点头像亮灯。'
+        : '和 Cael 打招呼');
       flip.setAttribute('aria-pressed', String(card));
       flip.querySelector('span')!.textContent = travelling ? '回海湾' : card ? '翻回来' : '翻名片';
       send.querySelector('span')!.textContent = active === 3 ? '纸飞机飞来啦' : '送一架纸飞机';
@@ -142,6 +149,9 @@ async function start() {
       bay.draw(pixels(studio.studio_coast(time), 220), time, phase);
       nextCoast = now + (reduced.matches ? 10000 : 160);
     }
+    // Process the click once. Only the observer can restart the animation
+    // loop, in case the visitor has already scrolled away again.
+    if (!visible) { pausedAt = stamp; return; }
     const delay = active >= 0 || now < settleUntil ? 50 : reduced.matches ? nextSync - now : 125;
     // Keep the render cost inside the frame budget, never replay a missed frame.
     const spare = delay - (performance.now() - stamp);
@@ -185,7 +195,7 @@ async function start() {
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     resume();
-  }).observe(document.querySelector('.stage')!);
+  }).observe(stageElement);
   root.dataset.ready = 'true';
 }
 start().catch(error => {

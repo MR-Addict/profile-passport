@@ -25,6 +25,6 @@ ffmpeg -y -loglevel error -f rawvideo -pix_fmt rgb565le -s 240x320 -r 20 -i "$sc
     -vf 'format=rgb24,scale=960:1280:flags=neighbor:out_color_matrix=bt709,format=yuv420p' \
     -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
     -c:v libx264 -threads 4 -crf 13 -preset medium -movflags +faststart -c:a aac -ar 48000 -b:a 96k \
-    -metadata title="名片里的旅行 · CAEL 4.0" "$scratch/Journey.mp4"
+    -metadata title="名片里的旅行 · CAEL 4.1" "$scratch/Journey.mp4"
 ffprobe -loglevel error -show_entries stream=codec_name,duration,width,height,nb_frames "$scratch/Journey.mp4"
 mv "$scratch/Journey.mp4" "$scratch/journey.png" "$dest/"

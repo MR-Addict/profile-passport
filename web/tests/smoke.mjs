@@ -99,6 +99,21 @@ async function checkEngine() {
   console.log('PASS WASM hidden journey, clock sync, automatic and early return');
 }
 
+async function checkProfile(page) {
+  const projects = ['WS2812-LED-Ping-Pong-Board', 'mdbook-repl', 'useless-box'];
+  assert.match(await page.title(), /Cael.*软件工程师/);
+  assert.match(await page.locator('.profession').innerText(), /软件工程师.*电路板/);
+  assert.equal(await page.locator('.down').getAttribute('href'), '#works');
+  assert.deepEqual(await page.locator('#works a').evaluateAll(links => links.map(a => a.href)),
+    projects.map(repo => 'https://github.com/MR-Addict/' + repo));
+  const images = page.locator('#works img');
+  assert.equal(await images.count(), projects.length);
+  await images.evaluateAll(nodes => Promise.all(nodes.map(img => img.decode())));
+  assert.match(await page.locator('#works').innerText(), /135 颗乒乓球/);
+  assert.match(await page.locator('#story').innerText(), /较真.*贪玩/);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+}
+
 async function check(type, width, height) {
   const browser = await type.launch();
   const mobile = width < 768;
@@ -140,7 +155,25 @@ async function check(type, width, height) {
     await page.goto(url);
     await wait('ready', true);
     await wait('action', -1);
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name);
+    await checkProfile(page);
+    const intro = await page.locator('.profession').innerText();
+    if (mobile) {
+      for (const [w, h] of [[320, 568], [430, 932], [width, height]]) {
+        await page.setViewportSize({ width: w, height: h });
+        const layout = await page.evaluate(() => {
+          const rect = selector => document.querySelector(selector).getBoundingClientRect();
+          const title = document.createRange();
+          title.selectNodeContents(document.querySelector('#works-heading'));
+          return [
+            document.documentElement.scrollWidth <= innerWidth,
+            rect('.send').bottom <= rect('.daylight').top,
+            rect('.daylight').bottom <= rect('.down').top,
+            title.getClientRects().length === 1,
+          ];
+        });
+        assert.deepEqual(layout, [true, true, true, true], type.name() + ' ' + w + 'px layout');
+      }
+    }
     const license = await page.locator('footer a[href$="font-license.txt"]').evaluate(a => a.href);
     assert.equal(license, new URL('font-license.txt', page.url()).href);
     assert.match(await (await page.request.get(license)).text(), /SIL OPEN FONT LICENSE/);
@@ -172,6 +205,8 @@ async function check(type, width, height) {
     await wait('card', true);
     await wait('action', -1);
     assert.equal(await page.locator('.controls .profile').getAttribute('href'), 'https://github.com/MR-Addict');
+    assert.match(await page.locator('.screen').getAttribute('aria-label'), /软件工程师.*乒乓球/);
+    assert.equal(await page.locator('.profession').innerText(), intro);
     assert.ok(await page.locator('.profile').isVisible() && await page.locator('.source').isVisible());
     await page.screenshot({ path: fileURLToPath(new URL(`web-${name}-card.png`, out)) });
     await press('button[data-key="0"]');
@@ -180,6 +215,9 @@ async function check(type, width, height) {
       if (i) await action(0);
       await wait('mood', (i + 1) % 4);
       assert.equal(await page.locator('.mood').textContent(), mood);
+      assert.equal(await page.locator('.profession').innerText(), intro);
+      assert.equal(await page.locator('.line').textContent(),
+        ['再让我调一下这个细节。', '芽芽，帮我看一下桌子。', '先放下键盘，看会儿海。', '最近又在折腾什么？'][i]);
     }
     await action(3);
     await wait('action', 3);
@@ -247,13 +285,20 @@ async function check(type, width, height) {
         await page.clock.runFor(200);
       };
       await page.reload();
+      // A reload can restore the scroll position at the second film.
+      await setStageVisible(true);
       await wait('phase', 1);
       await wait('action', -1);
       await page.clock.fastForward(15 * 60 * 1000);
       await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
       await wait('phase', 2);
       await wait('action', -1);
-      await action(3);
+      await setStageVisible(false);
+      // Scroll and click in one turn, before the next intersection callback.
+      await page.evaluate(() => {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        document.querySelector('button[data-action="3"]').click();
+      });
       await wait('action', 3);
       await pauseOffscreen(5000);
       await wait('action', 3);
@@ -275,6 +320,7 @@ async function check(type, width, height) {
       });
       await page.reload();
       await wait('ready', 'fallback');
+      await checkProfile(page);
       await press('button[data-film="0"]');
       await page.locator('dialog[open] video').waitFor();
     }

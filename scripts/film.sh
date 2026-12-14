@@ -15,6 +15,6 @@ test "$(wc -c < "$scratch/score.raw")" -eq 3840000
     -vf 'format=rgb24,scale=1440:2568:flags=neighbor,crop=1440:2560:0:4,scale=1080:1920:flags=area:out_color_matrix=bt709,format=yuv420p' \
     -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
     -c:v libx264 -threads 4 -crf 14 -preset medium -movflags +faststart -c:a aac -b:a 192k \
-    -metadata title="一纸初光 · CAEL 4.0" -metadata artist="CAEL" "$scratch/First-Light.mp4"
+    -metadata title="一纸初光 · CAEL 4.1" -metadata artist="CAEL" "$scratch/First-Light.mp4"
 ffprobe -loglevel error -show_entries stream=codec_name,duration,width,height,nb_frames "$scratch/First-Light.mp4"
 mv "$scratch/First-Light.mp4" "$dest/"

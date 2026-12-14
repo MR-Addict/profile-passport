@@ -43,12 +43,42 @@ static void tap(uint32_t end, int key) {
     frame(end, 320);
 }
 
+static void checkProfile() {
+    static uint16_t card[240 * 320];
+    badge_render(card, 0, 320);
+    // A stale Unifont subset would silently leave an empty 16px cell.
+    auto text = [](int x, int y, int count, int step, Color inkColor) {
+        for (int i = 0; i < count; ++i, x += step) {
+            int strokes = 0;
+            for (int j = 0; j < 16; ++j) {
+                auto *row = card + 240 * (y + j) + x;
+                strokes += std::count(row, row + 16, rgb(inkColor));
+            }
+            assert(strokes > 0);
+        }
+    };
+    text(100, 62, 5, 17, moodInk[s.mood]);
+    text(21, 118, 8, 18, 0x11293a);
+    text(21, 159, 8, 18, 0x11293a);
+    text(130, 282, 5, 17, 0x11293a);
+    // Check every QR module and its four-module quiet zone, except rounded corners.
+    for (int y = 0; y < 111; ++y)
+        for (int x = 0; x < 111; ++x) {
+            int i = x / 3 - 4, j = y / 3 - 4;
+            bool row = j >= 0 && j < 29, col = i >= 0 && i < 29;
+            if (!row && !col) continue;
+            bool dark = row && col && (identity::profileQR[j] & (1u << i));
+            assert(card[(193 + y) * 240 + 14 + x] == rgb(dark ? ink : 0xffffff));
+        }
+}
+
 static void journey(uint32_t start) {
     tap(start - 1100, 1);
     const uint32_t stride = s.power >= 0 && s.power <= 12 ? 100 : 50;
     for (uint32_t i = stride; i <= 400; i += stride)
         frame(start - 1100 + i, 320);
     assert(s.card && !s.flipping);
+    checkProfile();
     for (int j = 0; j < 3; ++j) {
         tap(start - 500 + j * 250, 2);
         assert(s.card == (j < 2));

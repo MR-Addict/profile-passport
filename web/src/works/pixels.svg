@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 160 96" shape-rendering="crispEdges">
+  <path fill="#122343" d="M0 0h160v56H0z"/>
+  <path fill="#19365a" d="M0 17h160v38H0z"/>
+  <path fill="#265277" d="M0 33h160v22H0z"/>
+  <path fill="#3b8196" d="M0 44h160v10H0z"/>
+  <path fill="#5794af" d="M0 26h11v1H0zM6 29h16v1H6zM1 32h6v1H1zM146 24h14v1h-14z"/>
+  <path fill="#fff5bb" d="M15 8h4v1h-2v2h-1v5h2v2h5v-1h1v2h-2v2h-8v-2h-2v-2h-1v-5h1v-2h3zM8 4h1v1H8zM71 6h2v1h-2zM125 4h1v1h-1zM140 10h2v2h-2zM150 18h2v1h-2z"/>
+  <path fill="#a4dbe2" d="M22 6h2v2h-2zM4 20h1v1H4zM31 4h1v1h-1zM95 5h1v1h-1zM152 5h1v1h-1zM131 17h2v1h-2z"/>
+  <!-- Lantern, breakwater and sea -->
+  <path fill="#24405d" d="M0 43h6v2h4v2h7v3h7v2h13v3H0zM120 53h10v-3h5v-1h8v-3h7v1h4v-3h6v11h-40z"/>
+  <path fill="#192942" d="M133 52h4v-6h2v-9h-1v-2h1v-4h-1v-1h2v-2h2v-2h1v2h2v2h2v1h-1v4h1v2h-1v9h2v4h4v3h-19z"/>
+  <path fill="#ff6b41" d="M140 29h5v1h-5zM140 39h5v3h-5zM139 46h6v2h-6z"/>
+  <path fill="#ffd78d" d="M140 32h5v3h-5zM140 37h5v2h-5zM140 42h5v4h-5zM153 49h2v1h-2zM6 48h3v1H6zM13 50h2v1h-2z"/>
+  <path fill="#fff8d0" d="M141 32h2v3h-2zM140 37h2v2h-2zM140 42h2v4h-2z"/>
+  <path fill="#165072" d="M0 54h160v15H0z"/>
+  <path fill="#267d97" d="M0 54h160v2H0zM5 57h12v1H5zM20 60h21v1H20zM126 61h21v1h-21zM152 58h8v1h-8zM2 63h10v1H2z"/>
+  <path fill="#73e0cf" d="M15 55h8v1h-8zM5 59h7v1H5zM17 62h8v1h-8zM152 60h6v1h-6zM126 57h8v1h-8z"/>
+  <path fill="#ffba71" d="M138 55h9v1h-9zM141 57h3v1h-3zM137 59h8v1h-8zM141 62h4v1h-4z"/>
+  <!-- Planks -->
+  <path fill="#101a30" d="M0 65h160v31H0z"/>
+  <path fill="#965344" d="M0 67h160v7H0zM0 76h160v8H0zM0 86h160v10H0z"/>
+  <path fill="#cb7748" d="M0 67h160v3H0zM0 76h160v2H0zM0 86h160v2H0zM14 91h18v1H14zM130 91h23v1h-23zM39 93h16v1H39zM6 79h12v1H6z"/>
+  <path fill="#f9ad58" d="M0 67h160v1H0zM4 76h33v1H4zM103 86h54v1h-54zM0 86h23v1H0zM61 89h21v1H61z"/>
+  <path fill="#653b3e" d="M16 71h16v1H16zM10 73h20v1H10zM128 69h25v1h-25zM6 94h28v1H6zM133 94h16v1h-16zM108 92h12v1h-12zM67 95h15v1H67zM3 81h16v1H3zM0 89h5v1H0z"/>
+  <!-- Cabinet, cable and shadow -->
+  <path fill="#462c39" d="M27 78h104v4H30v-1h-3z"/>
+  <path fill="#10192a" d="M31 11h98v2h2v61h-2v2h-5v4h-9v-4H45v4h-9v-4h-5v-2h-2v-9H17v2h-3v3h-2v4h2v3h3v1h12v2H17v-1h-4v-2h-3v-8h2v-3h3v-3h14V13h2z"/>
+  <path fill="#954536" d="M31 13h98v61H31z"/>
+  <path fill="#e0793c" d="M32 13h96v59H32z"/>
+  <path fill="#ffc66f" d="M32 13h96v1H32zM31 14h2v56h-2zM33 70h3v1h-3zM125 70h2v1h-2z"/>
+  <path fill="#152033" d="M34 15h92v55H34zM45 72h69v1H45z"/>
+  <path fill="#b8ffaf" d="M119 71h4v2h-4z"/>
+  <!-- 15 columns by 9 rows -->
+  <defs>
+    <g id="led">
+      <path fill="currentColor" d="M1 0h3v1h1v3H4v1H1V4H0V1h1z"/>
+      <path fill="#091124" opacity=".25" d="M4 2h1v2H4v1H1V4h2V3h1z"/>
+      <path fill="#fff9df" opacity=".45" d="M1 1h2v1H1z"/>
+    </g>
+    <g id="triple"><use xlink:href="#led"/><use xlink:href="#led" x="6"/><use xlink:href="#led" x="12"/></g>
+    <g id="nine"><use xlink:href="#triple"/><use xlink:href="#triple" x="18"/><use xlink:href="#triple" x="36"/></g>
+    <g id="strip"><use xlink:href="#nine"/><use xlink:href="#triple" x="54"/><use xlink:href="#triple" x="72"/></g>
+    <g id="glint"><use xlink:href="#led" x="6" y="-6"/><use xlink:href="#triple"/><use xlink:href="#led" x="6" y="6"/></g>
+  </defs>
+  <g transform="translate(35 16)" color="#365877">
+    <use xlink:href="#strip"/><use xlink:href="#strip" y="6"/><use xlink:href="#strip" y="12"/>
+    <use xlink:href="#strip" y="18"/><use xlink:href="#strip" y="24"/><use xlink:href="#strip" y="30"/>
+    <use xlink:href="#strip" y="36"/><use xlink:href="#strip" y="42"/><use xlink:href="#strip" y="48"/>
+    <g color="#61e8da">
+      <use xlink:href="#glint" y="30"/><use xlink:href="#glint" x="72" y="18"/>
+      <use xlink:href="#led" x="12" y="6"/><use xlink:href="#led" x="72" y="42"/>
+      <use xlink:href="#led" x="24" y="42"/><use xlink:href="#led" x="60"/>
+    </g>
+    <g color="#ff5639">
+      <use xlink:href="#triple" x="24" y="6"/><use xlink:href="#triple" x="48" y="6"/>
+      <use xlink:href="#nine" x="18" y="12"/><use xlink:href="#nine" x="18" y="18"/><use xlink:href="#nine" x="18" y="24"/>
+      <use xlink:href="#triple" x="24" y="30"/><use xlink:href="#triple" x="42" y="30"/><use xlink:href="#led" x="60" y="30"/>
+      <use xlink:href="#led" x="30" y="36"/><use xlink:href="#triple" x="36" y="36"/><use xlink:href="#led" x="54" y="36"/>
+      <use xlink:href="#triple" x="36" y="42"/><use xlink:href="#led" x="42" y="48"/>
+    </g>
+    <g color="#ff9861">
+      <use xlink:href="#triple" x="24" y="12"/><use xlink:href="#triple" x="48" y="12"/>
+      <use xlink:href="#nine" x="18" y="18"/><use xlink:href="#triple" x="30" y="24"/>
+    </g>
+    <g color="#fff6ac">
+      <use xlink:href="#led" x="30" y="12"/><use xlink:href="#led" x="24" y="18"/>
+      <use xlink:href="#led" x="6" y="30"/><use xlink:href="#led" x="78" y="18"/>
+    </g>
+  </g>
+  <path fill="#fffaba" d="M21 30h2v4h3v2h-3v4h-2v-4h-3v-2h3zM136 15h1v2h2v1h-2v2h-1v-2h-2v-1h2zM6 37h1v2H6z"/>
+  <!-- Yaya -->
+  <g transform="translate(127 56)">
+    <path fill="#532f39" d="M0 24h21v1h2v2H2v-1H0z"/>
+    <path fill="#101a30" d="M5 1h4v1h2v1h1V2h1V1h2V0h5v4h-2v2h-5v3h2v2h2v3h2v3h1v5h-1v2h-2v1H4v-1H2v-2H1v-5h1v-3h2v-3h2V9h3V7H7V6H5V4H4V1z"/>
+    <path fill="#76d576" d="M6 3h3v1h1v2H8V5H6zM12 5V4h2V3h2V2h2v2h-2v1z"/>
+    <path fill="#daff89" d="M6 3h3v1H6zM16 2h2v1h-2z"/>
+    <path fill="#ffb268" d="M7 11h7v1h2v3h2v3h1v3h-1v2H4v-1H3v-5h1v-2h1v-2h2z"/>
+    <path fill="#fff7ce" d="M7 11h6v1h2v3h1v2h1v4h-2v1H4v-1H3v-4h1v-2h1v-2h2z"/>
+    <path fill="#172035" d="M6 16h2v3H6zM13 16h2v3h-2zM10 19h1v1h-1z"/>
+    <path fill="#ff8b55" d="M4 19h3v1H4zM14 19h3v1h-3z"/>
+  </g>
+  <!-- Screwdriver -->
+  <path fill="#101a30" d="M9 87h15v1h4v2h16v3H28v1h-4v1H9v-1H7v-6h2z"/>
+  <path fill="#83b4bd" d="M25 89h2v2h17v1H27v1h-2z"/>
+  <path fill="#f96a34" d="M10 88h12v1h2v4H10v-1H9v-3h1z"/>
+  <path fill="#ffcb68" d="M10 89h10v1H10zM22 89h1v3h-1z"/>
+  <path fill="#9f372a" d="M11 92h10v1H11z"/>
+</svg>

@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#09141e">
-  <title>Cael · 数字分身</title>
-  <meta name="description" content="你好，我是 Cael。来潮汐湾打个招呼，翻开像素名片，送一架纸飞机。">
+  <title>Cael · 写代码，也画电路板的软件工程师</title>
+  <meta name="description" content="你好，我是 Cael，软件工程师，写代码，也画电路板。我用 135 颗乒乓球做过像素屏，也给自己做了这枚会打招呼的工牌。">
   <link rel="canonical" href="https://mr-addict.github.io/profile-passport/">
   <link rel="icon" type="image/svg+xml" href="./src/passport.svg">
-  <meta property="og:title" content="Cael · 数字分身">
-  <meta property="og:description" content="你好，我是 Cael。点点工牌和我挥手，翻开名片到 GitHub 找我。">
+  <meta property="og:title" content="你好，我是 Cael · 软件工程师">
+  <meta property="og:description" content="乒乓球怎么当像素？从一块用 135 颗乒乓球做的灯板，到一枚会送纸飞机的工牌，来看看我做的小玩意。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://mr-addict.github.io/profile-passport/">
   <meta property="og:image" content="https://mr-addict.github.io/profile-passport/share.png">
@@ -55,7 +55,9 @@
           <path fill="#ffd679" d="M8 5h3v5h3v3h4v3h-4v3h-3v5H8v-5H5v-3H1v-3h4v-3h3zm10-5h2v3h3v2h-3v3h-2V5h-3V3h3z"/>
           <path fill="#fffbda" d="M8 12h3v5H8z"/>
         </svg></h1>
-        <p class="greeting" role="status"><span class="mood">来聊聊</span><span class="line">很高兴在这里遇见你。</span></p>
+        <p class="profession">软件工程师，写代码，也画电路板。</p>
+        <p class="bio">喜欢折腾软硬件，尤其是那些做出来以后，<br>能让人忍不住按两下的小玩意。</p>
+        <p class="greeting" role="status"><span class="mood">来聊聊</span><span class="line">最近又在折腾什么？</span></p>
         <div class="controls" role="group" aria-label="与 Cael 互动">
           <button data-action="2" class="primary" disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -83,7 +85,7 @@
         <button class="send" data-action="3" disabled><svg aria-hidden="true"><use href="#plane"/></svg><span>送一架纸飞机</span></button>
         <a class="source" href="https://github.com/MR-Addict/profile-passport">查看工牌源码 ↗</a>
         <p class="route" aria-hidden="true"></p>
-        <p class="fallback" role="status">暂时无法互动，往下看短片吧。</p>
+        <p class="fallback" role="status">工牌暂时无法互动，往下看看作品和短片吧。</p>
       </div>
     </div>
     <nav class="daylight" aria-label="切换海湾时间">
@@ -100,14 +102,42 @@
         <svg viewBox="0 0 24 24"><path fill="#daeaff" d="M9 2h4v2h-3v6h2v3h3v2h6v-3h2v4h-2v3h-3v2h-3v1H9v-1H6v-2H4v-3H2V9h2V6h2V4h3z"/><path fill="#ffde85" d="M18 1h1v3h3v1h-3v3h-1V5h-3V4h3zM14 8h2v2h-2z"/></svg>
       </button>
     </nav>
-    <a class="down" href="#story">看短片<svg viewBox="0 0 16 10" aria-hidden="true"><path fill="currentColor" d="M0 0h4v2h2v2h4V2h2V0h4v3h-3v2h-2v2H9v2H7V7H5V5H3V3H0z"/></svg></a>
+    <a class="down" href="#works">看看我做的小玩意<svg viewBox="0 0 16 10" aria-hidden="true"><path fill="currentColor" d="M0 0h4v2h2v2h4V2h2V0h4v3h-3v2h-2v2H9v2H7V7H5V5H3V3H0z"/></svg></a>
+  </section>
+  <section id="works" aria-labelledby="works-heading">
+    <h2 id="works-heading">我喜欢做有趣的东西</h2>
+    <div class="projects">
+      <a class="project" href="https://github.com/MR-Addict/WS2812-LED-Ping-Pong-Board">
+        <img src="./src/works/pixels.svg" width="320" height="192" alt="每颗乒乓球都是一颗发光的像素">
+        <h3>乒乓球也能当像素</h3>
+        <p>我做过一块屏幕，一个像素有乒乓球那么大。因为它真的就是一颗乒乓球。</p>
+        <p>135 颗乒乓球，135 颗彩灯，一块 ESP32，再加上自己写的网页，就能让整块灯板动起来。</p>
+        <span>查看像素灯板 <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="project" href="https://github.com/MR-Addict/mdbook-repl">
+        <img src="./src/works/book.svg" width="320" height="192" alt="打开电子书，运行书里的代码">
+        <h3>看到代码，就想改两行</h3>
+        <p>读技术文档的时候，我总想试试，把这里的代码改一下会发生什么？</p>
+        <p>所以我做了一个工具，让电子书里的代码可以直接在浏览器里修改和运行。</p>
+        <span>查看 mdBook REPL <span aria-hidden="true">↗</span></span>
+      </a>
+      <a class="project" href="https://github.com/MR-Addict/useless-box">
+        <img src="./src/works/box.svg" width="320" height="192" alt="盒子里伸出一只手，拨动自己的开关">
+        <h3>连开关都可以有自己的脾气</h3>
+        <p>我还做过一个盒子。你打开它的开关，它就伸出一只小手，把开关关回去。</p>
+        <p>有些东西，光是做出来就已经很开心了。</p>
+        <span>查看 Useless Box <span aria-hidden="true">↗</span></span>
+      </a>
+    </div>
   </section>
   <section id="story" aria-labelledby="heading">
     <div class="intro">
       <svg aria-hidden="true"><use href="#plane"/></svg>
-      <h2 id="heading">一枚工牌里的我</h2>
-      <p>戴耳机的是我，头顶长着小叶子的是芽芽。</p>
-      <p>这两段短片，拍下了我们在潮汐湾的一天。</p>
+      <h2 id="heading">关于这枚工牌</h2>
+      <p>我有点较真，也有点贪玩。</p>
+      <p>我会为了一个按键的手感反复调整，<br>也愿意花时间做一个可能很久都没人发现的彩蛋。</p>
+      <p>你眼前这枚工牌，就是我给自己做的数字分身。<br>戴耳机的是我，头顶长着小叶子的是芽芽。</p>
+      <p>如果有一天我们真的见面了，你问我一句「这个是怎么做的呀？」<br>那这枚工牌就算完成了它的任务。</p>
     </div>
     <div class="films">
       <button data-film="0" aria-label="播放工牌的一天">
@@ -119,6 +149,7 @@
         <span class="caption"><strong>一纸初光</strong><small>配乐短片 · 00:20</small></span>
       </button>
     </div>
+    <p class="invitation">如果你也喜欢折腾，我们应该会聊得来。</p>
     <footer>
       <a href="https://github.com/MR-Addict"><svg aria-hidden="true"><use href="#github"/></svg>MR-Addict</a>
       <a href="https://github.com/MR-Addict/profile-passport">项目源码 ↗</a>

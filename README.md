@@ -1,20 +1,24 @@
-# CAEL 4.0 · 数字分身
+# CAEL 4.1 · 认识我，从一颗像素开始
 
-**把另一个自己，戴在胸前。**
+**我是 Cael，一名喜欢折腾硬件的软件工程师。**
 
-这是一枚用 FoloToy AI Passport 做的像素工牌。走近一点，能看到 Cael 的外套上也别着一枚小工牌。短按 ▲ 告诉身边的人，你现在想聊天、需要专注，还是暂时离开一会儿。
+我做过[机械小键盘](https://github.com/MR-Addict/Pi-Pico-MacroPad)、[乒乓球像素屏](https://github.com/MR-Addict/WS2812-LED-Ping-Pong-Board)，也写过[能在浏览器里运行代码的电子书工具](https://github.com/MR-Addict/mdbook-repl)。这一次，我想给自己做一枚会动的工牌。
+
+它有我的数字分身，有一只叫芽芽的小伙伴，还有一架专门用来打招呼的纸飞机。
 
 ![来聊聊、专注中、暂时离开、休息一下](docs/media/badge-moods.png)
 
-[在线玩一玩](https://mr-addict.github.io/profile-passport/) · [20 秒看完工牌的一天](docs/media/CAEL.mp4) · [配乐短片《一纸初光》](docs/media/First-Light.mp4)
+[认识我，玩玩这枚工牌](https://mr-addict.github.io/profile-passport/) · [20 秒看完工牌的一天](docs/media/CAEL.mp4) · [配乐短片《一纸初光》](docs/media/First-Light.mp4)
 
 ## 第一次见面
 
-按一下 OK，Cael 会挥手，芽芽在旁边敬礼、跳起或探头。长按 ▲ 可以送出一架纸飞机，飞过海湾，带回一颗心。短按 ▼ 翻过工牌，访客可以扫码看名片，也能从网页找到 [GitHub 主页](https://github.com/MR-Addict)和[这个项目](https://github.com/MR-Addict/profile-passport)。
+这枚工牌用 FoloToy AI Passport 改造而成。按一下 OK，Cael 会挥手，芽芽在旁边敬礼、跳起或探头。长按 ▲ 可以送出一架纸飞机，飞过海湾，带回一颗心。
+
+短按 ▼ 翻过来，你会看到「乒乓球怎么当像素」。我曾把 135 颗乒乓球和 135 颗彩灯排成一块屏幕。名片上的两块小灯板也各有 135 个像素。扫码可以[看看这些作品](https://mr-addict.github.io/profile-passport/#works)，也可以到 [GitHub 找我](https://github.com/MR-Addict)。
 
 如果想让访客用手机轻碰就打开网页，可将 `https://mr-addict.github.io/profile-passport/` 写入工牌的 NFC 标签。固件升级不会写入 NFC 标签。
 
-![挥手、纸飞机问候、名片和完成徽章](docs/media/badge-scenes.png)
+![挥手、纸飞机问候、写着「软件工程师」与「乒乓球怎么当像素」的名片和完成徽章](docs/media/badge-scenes.png)
 
 Codex 完成一个回合，Cael 取出带对勾的小芯片，把它扣进胸前的工牌。薄荷绿的光沿着边框扫过名字，Cael 点头，芽芽跳起。整个动作持续 3.2 秒。连续完成时合并播放，完成数以 Mac 最新快照为准。纸飞机只用来打招呼。
 
