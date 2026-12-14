@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#09141e">
+  <title>CAEL · 折叠工坊</title>
+  <meta name="description" content="来潮汐湾，和 Cael、芽芽打个招呼。送一架纸飞机，看它变成海上的一盏灯。">
+  <link rel="canonical" href="https://mr-addict.github.io/profile-passport/">
+  <link rel="icon" type="image/svg+xml" href="./src/passport.svg">
+  <meta property="og:title" content="CAEL · 折叠工坊">
+  <meta property="og:description" content="一枚住着海边工坊的像素工牌。点一点，送一架纸飞机给 Cael。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://mr-addict.github.io/profile-passport/">
+  <meta property="og:image" content="https://mr-addict.github.io/profile-passport/share.png">
+  <meta property="og:image:alt" content="从晨光到星夜，Cael 和芽芽在潮汐湾的四个时刻">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="github" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M12 .6a11.7 11.7 0 0 0-3.7 22.8c.6.1.8-.25.8-.57v-2.1c-3.26.7-3.94-1.39-3.94-1.39-.53-1.36-1.3-1.72-1.3-1.72-1.06-.72.09-.71.09-.71 1.18.08 1.8 1.21 1.8 1.21 1.05 1.8 2.75 1.28 3.42.98.1-.76.41-1.28.74-1.57-2.6-.3-5.34-1.3-5.34-5.8 0-1.28.46-2.33 1.21-3.15-.12-.3-.52-1.5.12-3.11 0 0 .98-.32 3.22 1.2a11.2 11.2 0 0 1 5.85 0c2.24-1.52 3.22-1.2 3.22-1.2.64 1.61.24 2.81.12 3.11.75.82 1.21 1.87 1.21 3.15 0 4.51-2.75 5.5-5.36 5.79.43.36.8 1.07.8 2.17v3.14c0 .32.21.68.81.57A11.7 11.7 0 0 0 12 .6Z"/>
+  </symbol>
+  <symbol id="plane" viewBox="0 0 24 24">
+    <path fill="currentColor" d="M20 2h3v4h-1v4h-1v4h-1v4h-1v4h-3v-2h-3v-2h-2v1H9v2H6v-8H3v-2H0V9h3V8h3V7h3V6h3V5h3V4h3V3h2z"/>
+    <path fill="#fff5cf" d="M5 10h3V9h3V8h3V7h2v1h-2v1h-2v1h-2v1H5zm5 3h2v-2h3V9h3V7h2v3h-1v4h-1v4h-2v-1h-2v-2h-4z"/>
+  </symbol>
+</svg>
+<main>
+  <section class="bay" id="bay" aria-label="潮汐湾">
+    <canvas id="sea" aria-hidden="true"></canvas>
+    <header>
+      <h1><img src="./src/passport.svg" alt="" width="37" height="37"><span>折叠工坊</span><span class="sr"> · CAEL</span></h1>
+      <a href="https://github.com/MR-Addict/profile-passport" class="github" aria-label="GitHub 项目源码"><svg aria-hidden="true"><use href="#github"/></svg><span>GitHub</span></a>
+    </header>
+    <div class="stage">
+      <div class="device">
+        <div class="strap" aria-hidden="true"><i></i></div>
+        <div class="shell">
+          <span class="buttons" aria-hidden="true"></span>
+          <button class="screen" aria-label="和 Cael 打招呼" disabled>
+            <img src="/badge.png" width="240" height="320" alt="Cael 戴着耳机坐在海边工作台前，芽芽在一旁陪伴">
+            <canvas id="badge" width="240" height="320" aria-hidden="true"></canvas>
+          </button>
+          <i class="speaker" aria-hidden="true"></i>
+        </div>
+      </div>
+      <div class="controls" role="group" aria-label="与工牌互动">
+        <button data-action="0" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M2 2h4v2H2zM0 6h3v2H0zm9-5h2v3H9zm7 4h2v2h2v3h2v3h1v6h-2v2h-3v2h-8v-2H7v-2H5v-2H3v-3H1v-4h4v1h1V9H4V5h4v1h2V4h4v2h2z"/>
+            <path fill="#ffbc63" d="M4 12h1v1h2v2h2v-3H8V9H6V7h1v1h2v2h2v2h2V9h-2V6h1v1h2v2h2v2h2V8h1v3h1v3h1v4h-2v2h-3v1h-5v-2H8v-2H6v-2H4z"/>
+          </svg>打招呼
+        </button>
+        <button data-action="1" disabled><svg aria-hidden="true"><use href="#plane"/></svg>纸飞机</button>
+        <button data-action="2" aria-pressed="false" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M8 1h8v3h4v2h2v15h-2v2H4v-2H2V6h2V4h4z"/>
+            <path fill="#84d4c5" d="M4 6h16v15H4z"/>
+            <path fill="currentColor" d="M6 8h12v10H6zM10 3h4v2h-4z"/>
+            <path fill="#fff0cf" d="M8 10h8v6H8z"/><path fill="currentColor" d="M10 12h4v2h-4z"/>
+          </svg><span>无限工牌</span>
+        </button>
+      </div>
+      <p class="fallback" role="status">互动暂时无法加载，可以往下看短片。</p>
+    </div>
+    <nav class="daylight" aria-label="切换工坊时间">
+      <button data-phase="0" aria-label="清晨" title="清晨" disabled>
+        <svg viewBox="0 0 24 24"><path fill="#fff1b0" d="M11 2h2v4h-2zM4 5h2v2H4zm2 2h2v2H6zm12-2h2v2h-2zm-2 2h2v2h-2zM1 12h4v2H1zm18 0h4v2h-4z"/><path fill="#ffc474" d="M6 15v-3h2v-2h2V9h4v1h2v2h2v3z"/><path fill="#ffc3af" d="M2 16h20v2H2zm4 4h12v2H6z"/></svg>
+      </button>
+      <button data-phase="1" aria-label="白昼" title="白昼" disabled>
+        <svg viewBox="0 0 24 24"><path fill="#ffe099" d="M11 0h2v4h-2zM4 3h2v2h1v2H5V6H4zm14 0h2v3h-1v1h-2V5h1zM0 11h4v2H0zm20 0h4v2h-4zM4 18h1v-1h2v2H6v2H4zm14 1h-1v-2h2v1h1v3h-2zm-7 1h2v4h-2z"/><path fill="#ffbc50" d="M9 6h6v2h2v2h1v5h-2v2h-2v1H9v-2H7v-2H6V9h2V8h1z"/><path fill="#fff594" d="M9 8h5v1h-4v3H8V9h1z"/></svg>
+      </button>
+      <button data-phase="2" aria-label="黄昏" title="黄昏" disabled>
+        <svg viewBox="0 0 24 24"><path fill="#ff9462" d="M4 14V9h2V7h2V5h8v2h2v2h2v5z"/><path fill="#ffd589" d="M8 6h8v2H8zM6 9h12v2H6zM1 16h22v2H1zm6 4h10v2H7z"/></svg>
+      </button>
+      <button data-phase="3" aria-label="星夜" title="星夜" disabled>
+        <svg viewBox="0 0 24 24"><path fill="#daeaff" d="M9 2h4v2h-3v6h2v3h3v2h6v-3h2v4h-2v3h-3v2h-3v1H9v-1H6v-2H4v-3H2V9h2V6h2V4h3z"/><path fill="#ffde85" d="M18 1h1v3h3v1h-3v3h-1V5h-3V4h3zM14 8h2v2h-2z"/></svg>
+      </button>
+    </nav>
+    <a class="down" href="#story">工牌的故事<svg viewBox="0 0 16 10" aria-hidden="true"><path fill="currentColor" d="M0 0h4v2h2v2h4V2h2V0h4v3h-3v2h-2v2H9v2H7V7H5V5H3V3H0z"/></svg></a>
+  </section>
+  <section id="story" aria-labelledby="heading">
+    <div class="intro">
+      <svg aria-hidden="true"><use href="#plane"/></svg>
+      <h2 id="heading">一架纸飞机，一盏海灯</h2>
+      <p>Cael 和芽芽住在一枚工牌里，窗外就是潮汐湾。</p>
+      <p>每当 Codex 完成一个回合，Mac 菜单栏里的芽芽就眨一下眼。一架纸飞机从电脑飞来，Cael 接住它，折成小船，放进海里。</p>
+      <p>等到天黑，今天做完的事就亮成了一片灯海。</p>
+    </div>
+    <div class="films">
+      <button data-film="0" aria-label="播放配乐短片《一纸初光》">
+        <img src="/first-light.png" width="240" height="142" alt="" loading="lazy">
+        <span class="caption"><strong>一纸初光</strong><small>配乐短片 · 00:20</small></span>
+      </button>
+      <button data-film="1" aria-label="播放工牌渲染演示">
+        <img src="/reel.png" width="240" height="142" alt="" loading="lazy">
+        <span class="caption"><strong>工坊的一天</strong><small>工牌演示 · 00:36</small></span>
+      </button>
+    </div>
+    <footer>
+      <a href="https://github.com/MR-Addict"><svg aria-hidden="true"><use href="#github"/></svg>MR-Addict</a>
+      <a href="https://github.com/MR-Addict/profile-passport">项目源码 ↗</a>
+      <a href="./font-license.txt">字体许可</a>
+    </footer>
+  </section>
+</main>
+<dialog aria-label="播放短片"><button aria-label="关闭短片">×</button><video playsinline controls preload="none"></video></dialog>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>

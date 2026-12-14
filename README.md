@@ -2,6 +2,8 @@
 
 一枚住着像素工坊的 FoloToy AI Passport 工牌。每当 Codex 完成一个回合，Mac 菜单栏里的芽芽眨一下眼，工牌里的 Cael 接住纸飞机，折成小船放进潮汐湾。
 
+[在线体验折叠工坊](https://mr-addict.github.io/profile-passport/)，无需安装应用或蓝牙配对。将 `https://mr-addict.github.io/profile-passport` 写入工牌的 NFC 标签后，访客可用手机轻碰工牌，按提示打开网页。
+
 ![工坊的昼夜、离线场景和角色动作](docs/media/badge-scenes.png)
 
 [配乐短片《一纸初光》](docs/media/First-Light.mp4) · [36 秒演示](docs/media/CAEL.mp4) · [角色动作](docs/media/badge-cast.png) · [私人仪表](docs/media/badge-dashboard.png)
@@ -47,3 +49,30 @@
 交付包位于 `out/CAEL.zip`。运行 `./scripts/gallery.sh` 可用模拟数据重新生成[图片和视频](docs/media/)（需要 FFmpeg）。
 
 [BLE 协议](docs/protocol.md) · [硬件与固件](docs/firmware.md) · [GNU Unifont 字体许可](docs/font-license.txt)
+
+### 网页版工牌
+
+网页版独立发布，源码位于 Git 仓库的 `web/`，不包含在交付包中。准备好 Node.js 26，首次开发时在仓库根目录安装 [Emscripten SDK](https://github.com/emscripten-core/emsdk) 7.0.5。
+
+```bash
+git clone --depth 1 --branch 7.0.5 https://github.com/emscripten-core/emsdk.git .tools/emsdk
+.tools/emsdk/emsdk install 7.0.5
+```
+
+每次打开新终端后，先激活 SDK，再启动开发服务器。
+
+```bash
+node_bin="$(dirname "$(command -v node)")"
+.tools/emsdk/emsdk activate 7.0.5
+source .tools/emsdk/emsdk_env.sh
+export PATH="$node_bin:$PATH"
+cd web
+npm ci
+npm run dev
+```
+
+在同一终端按 Ctrl+C 停止开发服务器，运行 `npm run build` 生成 `web/dist/`，再用 `npm run preview` 预览。开发和构建命令都会用 `em++` 将工牌的共享 C++ 代码编译成 WebAssembly。修改 C++ 后需重启开发服务器。
+
+保持预览服务运行，在另一个终端进入 `web/`，首次运行 `npx playwright install chromium webkit`，再用 `npm test` 检查手机与桌面上的交互、短片播放和静态回退。网页使用本地模拟数据，默认跟随访客时间，再次点选已手动选择的时段可恢复自动模式。
+
+仓库的 **Settings → Pages → Source** 选择 **GitHub Actions**。每次推送到 `main` 都会自动构建并发布网页版，也可在 Actions 中手动运行 **Deploy GitHub Pages**。
