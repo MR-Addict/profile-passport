@@ -32,7 +32,7 @@ svg { width: 24px; height: 24px; flex-shrink: 0; }
   background: linear-gradient(#122242, #72608a 33%, #ffab78 53%, #305571 54%, #09141e);
 }
 #sea { position: absolute; inset: 0; height: 100%; width: 100%; z-index: -1; }
-header, .brand, .topnav, .github, .daylight, .controls > *, .down, footer, footer a, .greeting, .mood, .send, .source {
+header, .brand, .github, .daylight, .controls > *, .down, footer, footer a, .greeting, .mood, .send, .source {
   display: flex;
   align-items: center;
 }
@@ -47,16 +47,13 @@ header {
   pointer-events: none;
 }
 .brand { font-size: 21px; font-weight: 800; color: #fff9e0; letter-spacing: .08em; gap: 10px; text-shadow: 0 2px #11203490; }
-.topnav { gap: clamp(14px, 1.8vw, 24px); pointer-events: auto; }
-.topnav a:not(.github) { height: 44px; font-size: 14px; font-weight: 650; letter-spacing: .02em; color: #e8f2efd9; white-space: nowrap; text-shadow: 0 1px 3px #071529; }
-.topnav a:not(.github):hover { color: var(--mint); }
 .github { gap: 9px; font-weight: 650; font-size: 16px; height: 44px; color: #fff8e6; pointer-events: auto; }
 .github svg { width: 23px; }
 .github:hover, footer a:hover, .down:hover { color: var(--mint); }
 .daylight {
   position: absolute;
   top: var(--top);
-  right: calc(var(--edge) + 272px);
+  right: calc(var(--edge) + 146px);
   background: #0b1a31d6;
   border: 2px solid #0b1828;
   border-radius: 15px;
@@ -513,8 +510,6 @@ video { display: block; width: auto; max-width: 90vw; height: 78svh; }
   .greeting { justify-content: center; margin: 12px 0 16px; font-size: clamp(14px, 3.85vw, 17px); gap: 9px; }
   .brand { font-size: 17px; gap: 5px; }
   .brand img { height: 32px; width: 32px; }
-  .topnav { gap: 12px; }
-  .topnav a:not(.github) { font-size: 12.5px; }
   .github { font-size: 13px; gap: 5px; }
   .github svg { width: 20px; }
   .capabilities-grid { grid-template-columns: 1fr; max-width: 460px; margin: auto; }
@@ -534,11 +529,6 @@ video { display: block; width: auto; max-width: 90vw; height: 78svh; }
 }
 @media(max-width: 520px) {
   .intro br { display: none; }
-}
-@media(max-width: 420px) {
-  .github-label { display: none; }
-  .topnav { gap: 10px; }
-  .topnav a:not(.github) { font-size: 12px; }
 }
 @media(max-width: 351px) {
   #works-heading { font-size: 22px; gap: 8px; }

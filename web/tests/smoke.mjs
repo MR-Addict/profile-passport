@@ -107,8 +107,6 @@ async function checkProfile(page) {
   ];
   assert.match(await page.title(), /Cael.*软件工程师/);
   assert.match(await page.locator('.profession').innerText(), /软件工程师.*写系统.*硬件/);
-  assert.deepEqual(await page.locator('.topnav a').evaluateAll(links => links.map(a => a.getAttribute('href'))),
-    ['#works', 'https://mote.cael.top', 'https://github.com/MR-Addict']);
   assert.equal(await page.locator('.down').getAttribute('href'), '#capabilities');
   assert.deepEqual(await page.locator('#works a').evaluateAll(links => links.map(a => a.href)), projects);
   const images = page.locator('#works img');
@@ -191,10 +189,9 @@ async function check(type, width, height) {
             rect('.daylight').bottom <= rect('.down').top,
             title.getClientRects().length === 1,
             columns === 1,
-            rect('.topnav').right <= innerWidth && rect('.topnav').left >= rect('.brand').right,
           ];
         });
-        assert.deepEqual(layout, [true, true, true, true, true, true], type.name() + ' ' + w + 'px layout');
+        assert.deepEqual(layout, [true, true, true, true, true], type.name() + ' ' + w + 'px layout');
       }
     } else {
       for (const [w, h] of [[1280, 800], [1440, 900]]) {
@@ -205,11 +202,10 @@ async function check(type, width, height) {
           return [
             document.documentElement.scrollWidth <= innerWidth,
             columns === 3,
-            rect('.topnav').right <= innerWidth,
-            rect('.daylight').right <= rect('.topnav').left,
+            rect('.daylight').right <= innerWidth,
           ];
         });
-        assert.deepEqual(layout, [true, true, true, true], type.name() + ' ' + w + 'px layout');
+        assert.deepEqual(layout, [true, true, true], type.name() + ' ' + w + 'px layout');
       }
       await page.setViewportSize({ width, height });
     }
