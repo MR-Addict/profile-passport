@@ -1,7 +1,7 @@
 import { Bay } from './bay';
 import wasm from '../generated/studio.wasm?init';
-import short from '../../docs/media/First-Light.mp4?url';
-import reel from '../../docs/media/CAEL.mp4?url';
+import short from '../media/First-Light.mp4?url';
+import reel from '../media/CAEL.mp4?url';
 
 interface Studio extends WebAssembly.Exports {
   memory: WebAssembly.Memory;

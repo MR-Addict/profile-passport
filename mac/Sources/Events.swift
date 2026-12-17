@@ -58,11 +58,8 @@ struct Event: Codable, Equatable {
     }
 
     static func fromEmit(args: [String], now: Date = Date()) -> Event? {
-        var parts = args
-        if let first = parts.first, first == "cael-emit" || first.hasSuffix("/cael-emit") {
-            parts.removeFirst()
-        }
-        guard (1...3).contains(parts.count) else { return nil }
+        guard (1...3).contains(args.count) else { return nil }
+        let parts = args
         let kind: Kind
         switch parts[0] {
         case "start": kind = .started
@@ -91,23 +88,12 @@ struct Event: Codable, Equatable {
 }
 
 struct Ledger: Codable, Equatable {
-    private enum CodingKeys: String, CodingKey {
-        case day, active, closed, seen
-    }
     private var day: Date = .distantPast
     private var active = [String: Date]()
     private var closed = [String: Bool]()
     private var seen = Set<String>()
 
     init() {}
-
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        day = try container.decodeIfPresent(Date.self, forKey: .day) ?? .distantPast
-        active = try container.decodeIfPresent([String: Date].self, forKey: .active) ?? [:]
-        closed = try container.decodeIfPresent([String: Bool].self, forKey: .closed) ?? [:]
-        seen = try container.decodeIfPresent(Set<String>.self, forKey: .seen) ?? []
-    }
 
     var inProgress: Int { active.count }
     var completed: Int { closed.values.filter { $0 }.count }

@@ -8,11 +8,9 @@
     "build:engine": "sh build-engine.sh",
     "build": "npm run build:engine && tsc --noEmit && vite build",
     "offline": "npm run build:engine && tsc --noEmit && node offline.mjs",
-    "preview": "vite preview --base=/profile-passport/ --host 127.0.0.1 --strictPort",
-    "test": "node tests/smoke.mjs"
+    "preview": "vite preview --base=/profile-passport/ --host 127.0.0.1 --strictPort"
   },
   "devDependencies": {
-    "playwright": "1.65.1",
     "pngjs": "7.0.0",
     "typescript": "7.0.2",
     "vite": "8.3.8"

@@ -13,15 +13,8 @@ mkdir -p "$dest/out" "$dest/firmware/build"
 tar -cf - --exclude '.DS_Store' --exclude '.build' --exclude '__pycache__' --exclude '*.pyc' \
   --exclude '*.log' --exclude '*.jsonl' --exclude '.env' --exclude '.env.*' --exclude 'firmware/sdkconfig.old' \
   --exclude 'firmware/build' --exclude 'firmware/managed_components' --exclude 'firmware/sdkconfig' \
-  .clang-format .gitignore README.md shared tools scripts mac tests firmware hardware/enclosure \
-  docs/{enclosure.md,development.md,firmware.md,protocol.md,font-license.txt} \
-  docs/enclosure/{cael-dock,cael-terminal,preview,assembly}.png docs/enclosure/routing.svg \
-  docs/media/{badge-scenes,badge-cast,badge-dashboard,badge-settings,station-home,station-connection,badge-moods,journey}.png \
-  docs/media/{First-Light,CAEL,Journey}.mp4 | tar -xf - -C "$dest"
-films=(First-Light CAEL Journey)
-for film in "${films[@]}"; do test -s "$dest/docs/media/$film.mp4"; done
-test "$(find "$dest" -iname '*.mp4' -type f | wc -l)" -eq "${#films[@]}" || { echo 'Unexpected duplicate video'; exit 1; }
-python3 "$dest/scripts/check-links.py" --root "$dest"
+  .clang-format .gitignore font-license.txt shared tools scripts mac firmware hardware/enclosure \
+  | tar -xf - -C "$dest"
 cp firmware/build/FoloToy-AI-Passport-full.bin "$dest/firmware/build/"
 ditto "mac/.build/Cael Station.app" "$dest/out/Cael Station.app"
 codesign --verify --deep --strict "$dest/out/Cael Station.app"

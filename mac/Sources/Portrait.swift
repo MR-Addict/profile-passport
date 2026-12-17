@@ -55,7 +55,7 @@ enum PortraitRaster {
         var first: Int32 = 0, last: Int32 = 0
         badge_init(0, 0xcae10020 | UInt32(mood.rawValue))
         badge_link(0, 1)
-        badge_receive(0, "S2,1797253200,0,0,0,0,0,0,-1,0,0,-1,0")
+        badge_receive(0, "S2,1797253200,0,0,0,0,0,0,-1,0,0,-1,0,0")
         let instant = frame.revealMS.map { 2800 + $0 } ?? 3200
         badge_tick(UInt32(instant), &first, &last)
         if let scene = frame.scene {

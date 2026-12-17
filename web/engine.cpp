@@ -28,7 +28,7 @@ void studio_init() {
 void studio_sync(uint32_t nowMs, uint32_t epochSeconds, int offsetMinutes) {
     // The local clock is the only variable input. No work, account or quota data.
     char snapshot[96];
-    snprintf(snapshot, sizeof snapshot, "S2,%u,%d,0,0,0,0,0,-1,0,0,-1,0", epochSeconds, offsetMinutes);
+    snprintf(snapshot, sizeof snapshot, "S2,%u,%d,0,0,0,0,0,-1,0,0,-1,0,0", epochSeconds, offsetMinutes);
     badge_receive(nowMs, snapshot);
 }
 

@@ -26,8 +26,8 @@ struct Snapshot: Equatable {
         let offset = zone.secondsFromGMT(for: date) / 60
         let numbers = [Int(date.timeIntervalSince1970), offset, presence.rawValue,
                        min(99999, max(0, active)), min(99999, max(0, today))]
-        let base = "S2," + numbers.map(String.init).joined(separator: ",") + "," + quota.wire
-        return weather == .clear ? base : base + ",\(weather.rawValue)"
+        return "S2," + numbers.map(String.init).joined(separator: ",") + "," + quota.wire +
+            ",\(weather.rawValue)"
     }
 }
 

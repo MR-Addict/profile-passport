@@ -16,7 +16,7 @@ struct Demo {
         if (!online) return;
         char line[180];
         const unsigned stamp = 1797206400U + hour * 3600 + 32 * 60 + now / 1000;
-        snprintf(line, sizeof line, "S2,%u,0,%d,%d,%d,%u,10080,%d,%u,%d,%d,%u", stamp, idle, jobs, completed,
+        snprintf(line, sizeof line, "S2,%u,0,%d,%d,%d,%u,10080,%d,%u,%d,%d,%u,0", stamp, idle, jobs, completed,
                  stamp, pc, stamp + 93798, dual ? 300 : 0, dual ? 32 : -1, dual ? stamp + 7324 : 0);
         if (!badge_receive(now, line)) std::abort();
     }

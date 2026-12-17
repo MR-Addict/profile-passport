@@ -503,8 +503,8 @@ int badge_receive(uint32_t now, const char *p) {
     }
     if (strncmp(p, "S2,", 3)) return 0;
     p += 3;
-    int64_t v[12] = {};
-    for (int i = 0; i < 12; i++) {
+    int64_t v[13] = {};
+    for (int i = 0; i < 13; i++) {
         bool neg = *p == '-';
         if (neg) ++p;
         const char *first = p;
@@ -514,23 +514,13 @@ int badge_receive(uint32_t now, const char *p) {
         }
         if (p == first || v[i] > UINT32_MAX) return 0;
         if (neg) v[i] = -v[i];
-        if (i < 11) {
+        if (i < 12) {
             if (*p++ != ',') return 0;
-        } else if (*p != '\0' && *p != ',')
+        } else if (*p != '\0')
             return 0;
     }
-    uint64_t weather = 0;
-    if (*p == ',') {
-        ++p;
-        const char *first = p;
-        while (*p >= '0' && *p <= '9') {
-            if (p - first >= 10) return 0;
-            weather = weather * 10 + uint64_t(*p++ - '0');
-        }
-        if (p == first || *p || weather > 5) return 0;
-    }
     if (v[0] < 1577836800 || v[1] < -840 || v[1] > 840 || v[2] < 0 || v[2] > 2 || v[3] < 0 || v[3] > 99999 ||
-        v[4] < 0 || v[4] > 99999 || v[5] < 0 || v[5] > v[0] + 10)
+        v[4] < 0 || v[4] > 99999 || v[5] < 0 || v[5] > v[0] + 10 || v[12] < 0 || v[12] > 5)
         return 0;
     Window next[2];
     for (int i = 0; i < 2; i++) {
@@ -549,7 +539,7 @@ int badge_receive(uint32_t now, const char *p) {
     s.zone = (int)v[1];
     s.idle = (int)v[2];
     s.active = (int)v[3];
-    s.weather = (int)weather;
+    s.weather = (int)v[12];
     s.table.set(now, s.active && !s.idle ? 100 : 0);
     s.auxiliary.set(now, s.active > 1 && !s.idle ? 100 : 0);
     // Only S2 owns today's total. Neither public animation modifies it.
