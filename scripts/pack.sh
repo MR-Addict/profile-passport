@@ -13,8 +13,9 @@ mkdir -p "$dest/out" "$dest/firmware/build"
 tar -cf - --exclude '.DS_Store' --exclude '.build' --exclude '__pycache__' --exclude '*.pyc' \
   --exclude '*.log' --exclude '*.jsonl' --exclude '.env' --exclude '.env.*' --exclude 'firmware/sdkconfig.old' \
   --exclude 'firmware/build' --exclude 'firmware/managed_components' --exclude 'firmware/sdkconfig' \
-  .clang-format .gitignore README.md shared tools scripts mac tests firmware \
-  docs/{firmware.md,protocol.md,font-license.txt} \
+  .clang-format .gitignore README.md shared tools scripts mac tests firmware hardware/enclosure \
+  docs/{enclosure.md,development.md,firmware.md,protocol.md,font-license.txt} \
+  docs/enclosure/{cael-dock,cael-terminal,preview,assembly}.png docs/enclosure/routing.svg \
   docs/media/{badge-scenes,badge-cast,badge-dashboard,badge-settings,station-home,station-connection,badge-moods,journey}.png \
   docs/media/{First-Light,CAEL,Journey}.mp4 | tar -xf - -C "$dest"
 films=(First-Light CAEL Journey)
