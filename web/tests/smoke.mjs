@@ -100,17 +100,37 @@ async function checkEngine() {
 }
 
 async function checkProfile(page) {
-  const projects = ['WS2812-LED-Ping-Pong-Board', 'mdbook-repl', 'useless-box'];
+  const projects = [
+    'https://mote.cael.top/',
+    'https://github.com/MR-Addict/homekit-devices',
+    'https://github.com/MR-Addict/WS2812-LED-Ping-Pong-Board',
+  ];
   assert.match(await page.title(), /Cael.*软件工程师/);
-  assert.match(await page.locator('.profession').innerText(), /软件工程师.*电路板/);
-  assert.equal(await page.locator('.down').getAttribute('href'), '#works');
-  assert.deepEqual(await page.locator('#works a').evaluateAll(links => links.map(a => a.href)),
-    projects.map(repo => 'https://github.com/MR-Addict/' + repo));
+  assert.match(await page.locator('.profession').innerText(), /软件工程师.*写系统.*硬件/);
+  assert.deepEqual(await page.locator('.topnav a').evaluateAll(links => links.map(a => a.getAttribute('href'))),
+    ['#works', 'https://mote.cael.top', 'https://github.com/MR-Addict']);
+  assert.equal(await page.locator('.down').getAttribute('href'), '#capabilities');
+  assert.deepEqual(await page.locator('#works a').evaluateAll(links => links.map(a => a.href)), projects);
   const images = page.locator('#works img');
   assert.equal(await images.count(), projects.length);
-  await images.evaluateAll(nodes => Promise.all(nodes.map(img => img.decode())));
-  assert.match(await page.locator('#works').innerText(), /135 颗乒乓球/);
+  assert.deepEqual(await images.evaluateAll(nodes => Promise.all(nodes.map(async img => {
+    await img.decode();
+    return [img.complete, img.naturalWidth > 0];
+  }))), projects.map(() => [true, true]));
+  const works = await page.locator('#works').innerText();
+  assert.match(works, /微境工坊/);
+  assert.match(works, /HomeKit 生态/);
+  assert.match(works, /135 颗乒乓球/);
+  const capabilities = page.locator('#capabilities');
+  assert.equal(await capabilities.locator('.capability').count(), 3);
+  const capabilityText = await capabilities.innerText();
+  assert.match(capabilityText, /软硬件一体与嵌入式/);
+  assert.match(capabilityText, /ESP32 固件.*BLE 安全协议.*双分区 OTA/);
+  assert.match(capabilityText, /跨端客户端与图形交互/);
+  assert.match(capabilityText, /C\+\+ \/ WebAssembly/);
+  assert.match(capabilityText, /AI 工作流与工程化落地/);
   assert.match(await page.locator('#story').innerText(), /较真.*贪玩/);
+  assert.equal(await page.locator('a[href^="mailto:"]').count(), 0);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 }
 
@@ -158,21 +178,40 @@ async function check(type, width, height) {
     await checkProfile(page);
     const intro = await page.locator('.profession').innerText();
     if (mobile) {
-      for (const [w, h] of [[320, 568], [430, 932], [width, height]]) {
+      for (const [w, h] of [[320, 568], [390, 844], [430, 932], [768, 1024], [width, height]]) {
         await page.setViewportSize({ width: w, height: h });
         const layout = await page.evaluate(() => {
           const rect = selector => document.querySelector(selector).getBoundingClientRect();
           const title = document.createRange();
           title.selectNodeContents(document.querySelector('#works-heading'));
+          const columns = getComputedStyle(document.querySelector('.capabilities-grid')).gridTemplateColumns.split(' ').length;
           return [
             document.documentElement.scrollWidth <= innerWidth,
             rect('.send').bottom <= rect('.daylight').top,
             rect('.daylight').bottom <= rect('.down').top,
             title.getClientRects().length === 1,
+            columns === 1,
+            rect('.topnav').right <= innerWidth && rect('.topnav').left >= rect('.brand').right,
+          ];
+        });
+        assert.deepEqual(layout, [true, true, true, true, true, true], type.name() + ' ' + w + 'px layout');
+      }
+    } else {
+      for (const [w, h] of [[1280, 800], [1440, 900]]) {
+        await page.setViewportSize({ width: w, height: h });
+        const layout = await page.evaluate(() => {
+          const rect = selector => document.querySelector(selector).getBoundingClientRect();
+          const columns = getComputedStyle(document.querySelector('.capabilities-grid')).gridTemplateColumns.split(' ').length;
+          return [
+            document.documentElement.scrollWidth <= innerWidth,
+            columns === 3,
+            rect('.topnav').right <= innerWidth,
+            rect('.daylight').right <= rect('.topnav').left,
           ];
         });
         assert.deepEqual(layout, [true, true, true, true], type.name() + ' ' + w + 'px layout');
       }
+      await page.setViewportSize({ width, height });
     }
     const license = await page.locator('footer a[href$="font-license.txt"]').evaluate(a => a.href);
     assert.equal(license, new URL('font-license.txt', page.url()).href);

@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 96" shape-rendering="crispEdges">
+  <!-- Night bay sky -->
+  <rect width="160" height="16" fill="#122343"/>
+  <rect y="16" width="160" height="16" fill="#19365a"/>
+  <rect y="32" width="160" height="12" fill="#265277"/>
+  <rect y="44" width="160" height="12" fill="#3b8196"/>
+  <rect x="8" y="6" width="2" height="1" fill="#fff5bb"/>
+  <rect x="26" y="12" width="1" height="1" fill="#a4dbe2"/>
+  <rect x="49" y="5" width="2" height="1" fill="#fff5bb"/>
+  <rect x="139" y="8" width="1" height="1" fill="#a4dbe2"/>
+  <rect x="151" y="19" width="2" height="1" fill="#fff5bb"/>
+  <rect x="6" y="23" width="1" height="1" fill="#a4dbe2"/>
+  <rect x="135" y="18" width="2" height="1" fill="#fff5bb"/>
+  <rect x="31" y="25" width="1" height="1" fill="#a4dbe2"/>
+  <rect x="154" y="4" width="1" height="1" fill="#fff5bb"/>
+  <!-- Sea strip -->
+  <rect y="56" width="160" height="14" fill="#165072"/>
+  <rect y="56" width="160" height="2" fill="#267d97"/>
+  <rect x="6" y="59" width="12" height="1" fill="#267d97"/>
+  <rect x="12" y="60" width="8" height="1" fill="#73e0cf"/>
+  <rect x="132" y="60" width="18" height="1" fill="#267d97"/>
+  <rect x="140" y="62" width="10" height="1" fill="#ffba71"/>
+  <rect x="16" y="64" width="22" height="1" fill="#267d97"/>
+  <rect x="124" y="65" width="18" height="1" fill="#73e0cf"/>
+  <!-- Desk planks -->
+  <rect y="70" width="160" height="26" fill="#101a30"/>
+  <rect y="72" width="160" height="7" fill="#965344"/>
+  <rect y="81" width="160" height="8" fill="#965344"/>
+  <rect y="90" width="160" height="6" fill="#965344"/>
+  <rect y="72" width="160" height="3" fill="#cb7748"/>
+  <rect y="81" width="160" height="2" fill="#cb7748"/>
+  <rect y="90" width="160" height="2" fill="#cb7748"/>
+  <rect x="14" y="94" width="18" height="1" fill="#cb7748"/>
+  <rect x="132" y="94" width="22" height="1" fill="#cb7748"/>
+  <rect x="40" y="85" width="16" height="1" fill="#cb7748"/>
+  <rect y="72" width="160" height="1" fill="#f9ad58"/>
+  <rect x="4" y="81" width="32" height="1" fill="#f9ad58"/>
+  <rect x="104" y="90" width="52" height="1" fill="#f9ad58"/>
+  <rect x="62" y="92" width="19" height="1" fill="#f9ad58"/>
+  <rect x="16" y="76" width="16" height="1" fill="#653b3e"/>
+  <rect x="10" y="78" width="22" height="1" fill="#653b3e"/>
+  <rect x="128" y="74" width="24" height="1" fill="#653b3e"/>
+  <rect x="6" y="95" width="28" height="1" fill="#653b3e"/>
+  <rect x="132" y="95" width="16" height="1" fill="#653b3e"/>
+  <rect x="106" y="93" width="12" height="1" fill="#653b3e"/>
+  <rect x="3" y="86" width="16" height="1" fill="#653b3e"/>
+  <!-- Desk shadow and screen glow -->
+  <rect x="36" y="66" width="88" height="4" fill="#462c39"/>
+  <rect x="34" y="8" width="92" height="56" fill="#1b435b"/>
+  <rect x="37" y="10" width="86" height="52" fill="#246182"/>
+  <!-- Monitor frame -->
+  <rect x="40" y="12" width="80" height="46" fill="#10192a"/>
+  <rect x="43" y="15" width="74" height="40" fill="#225068"/>
+  <rect x="44" y="14" width="72" height="1" fill="#6fd8c8"/>
+  <rect x="43" y="15" width="1" height="39" fill="#6fd8c8"/>
+  <rect x="46" y="17" width="68" height="34" fill="#10273e"/>
+  <rect x="46" y="17" width="14" height="1" fill="#61e8da"/>
+  <rect x="107" y="56" width="2" height="1" fill="#9af0ce"/>
+  <!-- Six gadget tiles: 3 x 2 -->
+  <!-- 1. Desk dashboard -->
+  <rect x="48" y="19" width="20" height="14" fill="#17354a"/>
+  <rect x="48" y="19" width="20" height="1" fill="#2a5a70"/>
+  <rect x="48" y="32" width="20" height="1" fill="#102638"/>
+  <rect x="51" y="21" width="9" height="1" fill="#ffd78d"/>
+  <rect x="51" y="27" width="2" height="4" fill="#73e0cf"/>
+  <rect x="54" y="25" width="2" height="6" fill="#73e0cf"/>
+  <rect x="57" y="22" width="2" height="9" fill="#73e0cf"/>
+  <rect x="61" y="24" width="2" height="7" fill="#ffba71"/>
+  <rect x="64" y="22" width="1" height="2" fill="#fff5bb"/>
+  <!-- 2. Night navigation compass -->
+  <rect x="71" y="19" width="20" height="14" fill="#17354a"/>
+  <rect x="71" y="19" width="20" height="1" fill="#2a5a70"/>
+  <rect x="71" y="32" width="20" height="1" fill="#102638"/>
+  <rect x="80" y="21" width="2" height="11" fill="#61e8da"/>
+  <rect x="76" y="25" width="10" height="2" fill="#73e0cf"/>
+  <rect x="77" y="22" width="1" height="1" fill="#5794af"/>
+  <rect x="85" y="22" width="1" height="1" fill="#5794af"/>
+  <rect x="77" y="29" width="1" height="1" fill="#5794af"/>
+  <rect x="85" y="29" width="1" height="1" fill="#5794af"/>
+  <rect x="79" y="23" width="4" height="4" fill="#ffba71"/>
+  <rect x="80" y="24" width="2" height="2" fill="#fff5bb"/>
+  <!-- 3. Mechanical theater -->
+  <rect x="94" y="19" width="20" height="14" fill="#17354a"/>
+  <rect x="94" y="19" width="20" height="1" fill="#2a5a70"/>
+  <rect x="94" y="32" width="20" height="1" fill="#102638"/>
+  <rect x="96" y="20" width="16" height="2" fill="#ff6b41"/>
+  <rect x="95" y="22" width="3" height="9" fill="#ff6b41"/>
+  <rect x="110" y="22" width="3" height="9" fill="#ff6b41"/>
+  <rect x="98" y="22" width="12" height="8" fill="#ffd78d"/>
+  <rect x="98" y="22" width="12" height="1" fill="#fff5bb"/>
+  <rect x="102" y="24" width="4" height="4" fill="#e0793c"/>
+  <rect x="103" y="25" width="2" height="2" fill="#17354a"/>
+  <rect x="100" y="24" width="1" height="1" fill="#fff5bb"/>
+  <rect x="107" y="26" width="1" height="1" fill="#fff5bb"/>
+  <rect x="96" y="30" width="16" height="1" fill="#cb7748"/>
+  <!-- 4. Tide bay -->
+  <rect x="48" y="35" width="20" height="14" fill="#17354a"/>
+  <rect x="48" y="35" width="20" height="1" fill="#2a5a70"/>
+  <rect x="48" y="48" width="20" height="1" fill="#102638"/>
+  <rect x="49" y="38" width="18" height="4" fill="#265277"/>
+  <rect x="49" y="41" width="18" height="2" fill="#ffab78"/>
+  <rect x="53" y="39" width="3" height="3" fill="#ffd78d"/>
+  <rect x="54" y="39" width="1" height="1" fill="#fff5bb"/>
+  <rect x="49" y="43" width="18" height="4" fill="#165072"/>
+  <rect x="50" y="44" width="6" height="1" fill="#267d97"/>
+  <rect x="58" y="45" width="5" height="1" fill="#73e0cf"/>
+  <rect x="60" y="43" width="5" height="1" fill="#267d97"/>
+  <rect x="62" y="41" width="1" height="4" fill="#ff6b41"/>
+  <rect x="63" y="42" width="1" height="1" fill="#ffd78d"/>
+  <!-- 5. Sprout / Yaya -->
+  <rect x="71" y="35" width="20" height="14" fill="#17354a"/>
+  <rect x="71" y="35" width="20" height="1" fill="#2a5a70"/>
+  <rect x="71" y="48" width="20" height="1" fill="#102638"/>
+  <rect x="78" y="36" width="6" height="2" fill="#ffb268"/>
+  <rect x="76" y="40" width="10" height="5" fill="#fff7ce"/>
+  <rect x="78" y="38" width="6" height="8" fill="#fff7ce"/>
+  <rect x="78" y="37" width="2" height="2" fill="#76d576"/>
+  <rect x="82" y="36" width="2" height="2" fill="#76d576"/>
+  <rect x="78" y="37" width="1" height="1" fill="#daff89"/>
+  <rect x="79" y="41" width="1" height="2" fill="#172035"/>
+  <rect x="84" y="41" width="1" height="2" fill="#172035"/>
+  <rect x="77" y="43" width="1" height="1" fill="#ff8b55"/>
+  <rect x="86" y="43" width="1" height="1" fill="#ff8b55"/>
+  <!-- 6. Music box -->
+  <rect x="94" y="35" width="20" height="14" fill="#17354a"/>
+  <rect x="94" y="35" width="20" height="1" fill="#2a5a70"/>
+  <rect x="94" y="48" width="20" height="1" fill="#102638"/>
+  <rect x="99" y="38" width="2" height="6" fill="#ff9b65"/>
+  <rect x="101" y="38" width="3" height="2" fill="#ff9b65"/>
+  <rect x="97" y="43" width="4" height="2" fill="#ff9b65"/>
+  <rect x="106" y="37" width="2" height="5" fill="#ffd78d"/>
+  <rect x="108" y="37" width="3" height="2" fill="#ffd78d"/>
+  <rect x="104" y="41" width="4" height="2" fill="#ffd78d"/>
+  <rect x="109" y="41" width="1" height="1" fill="#61e8da"/>
+  <!-- Monitor stand and keyboard -->
+  <rect x="74" y="56" width="12" height="8" fill="#10192a"/>
+  <rect x="76" y="56" width="3" height="8" fill="#225068"/>
+  <rect x="64" y="64" width="32" height="5" fill="#10192a"/>
+  <rect x="67" y="64" width="26" height="2" fill="#3b8196"/>
+  <rect x="72" y="68" width="16" height="2" fill="#10192a"/>
+  <rect x="46" y="74" width="68" height="10" fill="#10192a"/>
+  <rect x="48" y="76" width="64" height="5" fill="#17354a"/>
+  <rect x="48" y="82" width="64" height="1" fill="#225068"/>
+  <rect x="50" y="77" width="7" height="3" fill="#3b8196"/>
+  <rect x="59" y="77" width="7" height="3" fill="#3b8196"/>
+  <rect x="68" y="77" width="7" height="3" fill="#3b8196"/>
+  <rect x="77" y="77" width="7" height="3" fill="#3b8196"/>
+  <rect x="86" y="77" width="7" height="3" fill="#3b8196"/>
+  <rect x="95" y="77" width="7" height="3" fill="#3b8196"/>
+  <rect x="104" y="77" width="6" height="3" fill="#5794af"/>
+  <rect x="50" y="77" width="7" height="1" fill="#6fd8c8"/>
+  <rect x="59" y="77" width="7" height="1" fill="#6fd8c8"/>
+  <rect x="86" y="77" width="7" height="1" fill="#6fd8c8"/>
+  <!-- Floating pixels -->
+  <rect x="21" y="30" width="2" height="4" fill="#ffd78d"/>
+  <rect x="19" y="32" width="6" height="2" fill="#fff5bb"/>
+  <rect x="137" y="34" width="1" height="2" fill="#fff5bb"/>
+  <rect x="136" y="35" width="3" height="1" fill="#fff5bb"/>
+  <rect x="146" y="46" width="1" height="2" fill="#a4dbe2"/>
+</svg>
