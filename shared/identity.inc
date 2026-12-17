@@ -225,11 +225,309 @@ static void award(int ms, int t) {
         }
     }
 }
+static void spriteBits(const char *const *rows, int count, int x, int y, int scale, Color fill) {
+    for (int j = 0; j < count; ++j)
+        for (int i = 0; rows[j][i]; ++i)
+            if (rows[j][i] == 'X')
+                box(x + i * scale - 1, y + j * scale - 1, scale + 2, scale + 2, ink);
+    for (int j = 0; j < count; ++j)
+        for (int i = 0; rows[j][i]; ++i)
+            if (rows[j][i] == 'X')
+                box(x + i * scale, y + j * scale, scale, scale, fill);
+}
+static void alertEffect(int ms, int t) {
+    // Sprout raises a tiny pixel wrench under an amber warning spark.
+    static constexpr const char *const wrench[] = {
+        ".XXX..XXX",
+        ".XXX..XXX",
+        ".XXXXXXXX",
+        "..XXXXXX.",
+        "...XXXX..",
+        "....XX...",
+        "....XX...",
+        "....XX..."
+    };
+    const int bob = wave(ms, 720, 2);
+    const int wobble = wave(t, 560, 1);
+    spriteBits(wrench, 8, 219 + wobble, 180 + bob, 2, 0xd6e2ea);
+    const int wy = 158 + wave(ms, 820, 2);
+    const int pulse = int((ms / 170) % 2);
+    sparkle(209, wy, 3 + pulse, 0xffb43c);
+    sparkle(209, wy, 2, 0xffe59a);
+    box(208, wy - 1, 3, 3, 0xfff6cf);
+    if ((ms / 120) % 2) {
+        px(194, wy + 2, 0xffcf6a);
+        px(224, wy + 2, 0xffcf6a);
+    }
+}
+static void celebrateEffect(int ms, int t) {
+    // Colorful pixel confetti and two little bursts around Cael and Sprout.
+    static constexpr Color bits[] = {coral, 0xffc857, mint, 0x8ed7ff, 0xff8fd2, cream};
+    for (int i = 0; i < 32; ++i) {
+        const unsigned a = hash32(unsigned(i) * 53u + 17u);
+        const int speed = 28 + int(a % 52);
+        const int sway = wave(ms + i * 260, 1200 + int(a % 700), 8);
+        const int x = ((int(a % 240) + sway) % 240 + 240) % 240;
+        const int y = 32 + (int((a >> 9) % 184) + (ms / 20) * speed / 50) % 184;
+        if (y >= 216) continue;
+        const Color c = bits[i % 6];
+        if (i % 4 == 0)
+            sparkle(x, y, 2 + int(a % 2), c);
+        else if (i % 3 == 0)
+            box(x, y, 2, 4 + int(a % 3), c);
+        else
+            box(x, y, 4, 2 + int(a & 1), c);
+    }
+    static constexpr int burst[2][2] = {{74, 92}, {198, 148}};
+    static constexpr int dirs[12][2] = {{12, 0}, {10, 6}, {6, 10}, {0, 12}, {-6, 10}, {-10, 6},
+                                        {-12, 0}, {-10, -6}, {-6, -10}, {0, -12}, {6, -10}, {10, -6}};
+    for (int b = 0; b < 2; ++b) {
+        const int q = (t + b * 210) % 900;
+        if (q > 720) continue;
+        const int r = 13 + q / 24;
+        const Color c = bits[b * 2];
+        const Color c2 = bits[(b * 2 + 3) % 6];
+        for (int i = 0; i < 12; ++i) {
+            if ((i + b) % 4 == 0) continue;
+            const int rr = r - (i % 2) * 3;
+            const int x = burst[b][0] + dirs[i][0] * rr / 12;
+            const int y = burst[b][1] + dirs[i][1] * rr / 12;
+            if (y < 214) {
+                box(x, y, 2, 2, (i + b) % 2 ? c : c2);
+                const int tx = burst[b][0] + dirs[i][0] * (rr + 5) / 12;
+                const int ty = burst[b][1] + dirs[i][1] * (rr + 5) / 12;
+                if (ty < 216) px(tx, ty, cream);
+            }
+        }
+    }
+}
+static void stretchEffect(int ms) {
+    // Gentle tea-steam cue with warm accent sparkles.
+    const int mx = 160, my = 188;
+    cut(mx, my, 20, 18, 3, ink);
+    cut(mx + 2, my + 2, 16, 14, 2, cream);
+    box(mx + 4, my + 7, 12, 3, coral);
+    box(mx + 4, my + 7, 12, 1, 0xffa05e);
+    cut(mx + 18, my + 4, 9, 11, 3, ink);
+    cut(mx + 20, my + 6, 5, 7, 2, cream);
+    for (int i = 0; i < 3; ++i) {
+        const int rise = (int(ms / 20) + i * 140) % 520;
+        const int sx = mx + 4 + i * 5 + wave(ms + i * 240, 950, 2);
+        const int sy = my - 4 - rise / 28;
+        if (sy > 150) {
+            box(sx, sy, 2, 5, i == 1 ? 0xffedc8 : 0xd9edf1);
+            px(sx + (i % 2 ? -1 : 2), sy + 2, 0xfff6df);
+        }
+    }
+    static constexpr int spots[7][2] = {{40, 78}, {132, 62}, {186, 100}, {150, 130},
+                                        {26, 148}, {112, 168}, {226, 126}};
+    for (int i = 0; i < 7; ++i) {
+        if ((ms / 240 + i * 3) % 5 == 0) continue;
+        const int x = spots[i][0] + wave(ms + i * 170, 1500, 3);
+        const int y = spots[i][1] + wave(ms + i * 110, 1250, 2);
+        sparkle(x, y, 1 + ((ms / 300 + i) % 3), i % 2 ? honey : 0xffb370);
+    }
+}
+static void cloudyLayer(int ms) {
+    const Color body = 0xb9d0d8, light = 0xdce9eb, shade = 0x7f9cae;
+    for (int i = 0; i < 5; ++i) {
+        const int x = ((i * 79 + ms / (26 + i * 4)) % 320) - 40;
+        const int y = 24 + (i * 53) % 112;
+        const int w = 44 + (i * 17) % 34;
+        cut(x, y + 3, w, 12, 5, shade);
+        cut(x + 4, y - 4, w - 8, 16, 7, body);
+        oval(x + w / 4, y - 7, w / 6, 8, body);
+        oval(x + w * 2 / 3, y - 5, w / 5, 7, body);
+        box(x + 8, y - 2, w / 2, 3, light);
+        box(x + w / 3, y - 8, w / 4, 2, light);
+    }
+    for (int i = 0; i < 3; ++i) {
+        const int x = ((ms / (70 + i * 20) + i * 97) % 300) - 30;
+        box(x, 16 + i * 19, 96 + i * 24, 3, 0x8fa9b7);
+    }
+}
+static void rainLayer(int ms) {
+    const Color drop = 0x9fd7e8, bright = 0xd7f2f8, splash = 0xc7e6ee;
+    for (int i = 0; i < 34; ++i) {
+        const unsigned a = hash32(unsigned(i) * 97u + 11u);
+        const int speed = 260 + int(a % 140);
+        const int x = (int(a % 280) + ms / (18 + int(a % 5))) % 280 - 20;
+        const int y = (int(a >> 9) % 220 + ms * speed / 1000) % 230 - 6;
+        const int len = 4 + int(a % 4);
+        if (y < 219) {
+            line(x, y, x - 2, y + len, drop);
+            px(x + 1, y, bright);
+        }
+    }
+    // A gentle pixel umbrella clear of the header, with little rain splashes.
+    const int ux = 214, uy = 44 + wave(ms, 1800, 2);
+    for (int i = -12; i <= 12; ++i) {
+        const int h = 9 - mag(i) * 5 / 12;
+        box(ux + i, uy - h, 1, h, i % 4 == 0 ? cream : 0xff9a66);
+    }
+    box(ux - 12, uy - 1, 25, 2, coral);
+    line(ux, uy + 1, ux, uy + 22, pale);
+    line(ux, uy + 22, ux - 4, uy + 24, pale);
+    line(ux - 4, uy + 24, ux - 6, uy + 21, pale);
+    for (int i = 0; i < 6; ++i) {
+        const int x = 18 + (i * 43 + ms / 90) % 204;
+        const int y = 188 + (i * 17) % 26;
+        if ((ms / 70 + i * 3) % 4 < 2) {
+            box(x - 2, y, 5, 1, splash);
+            box(x - 1, y - 1, 1, 1, bright);
+            box(x + 1, y - 1, 1, 1, bright);
+        }
+    }
+}
+static void fogLayer(int ms) {
+    static constexpr Color bands[] = {0x9eb8c4, 0xb5cbd2, 0x8aa6b5};
+    for (int i = 0; i < 8; ++i) {
+        const int y = 70 + i * 16 + wave(ms + i * 430, 3400, 2);
+        const int w = 110 + (i * 37) % 100;
+        const int x = ((i * 67 + ms / (34 + i * 3)) % 360) - 80;
+        cut(x, y, w, 7, 3, bands[i % 3]);
+        box(x + 12, y + 2, w - 24, 1, 0xc9dde1);
+    }
+    const int x = ((ms / 50) % 320) - 60;
+    box(x, 112, 130, 3, 0xb8cfd5);
+    box(x + 160, 118, 110, 2, 0xa9c2ca);
+}
+static void snowLayer(int ms) {
+    const Color flake = 0xffffff, soft = 0xcfe7f2;
+    for (int i = 0; i < 42; ++i) {
+        const unsigned a = hash32(unsigned(i) * 131u + 7u);
+        const int speed = 40 + int(a % 45);
+        const int drift = wave(ms + int(a % 3000), 1600 + int(a % 900), 8);
+        const int x = int(a % 240) + drift;
+        const int y = (int((a >> 8) % 220) + ms * speed / 1000) % 220;
+        const int size = 1 + int(a % 3) % 2;
+        if (y < 218) {
+            box(x, y, size, size, (a & 8) ? flake : soft);
+            if ((a & 32) && y > 1) px(x, y, flake);
+        }
+    }
+    for (int i = 0; i < 5; ++i) {
+        const int x = (i * 53 + 17 + wave(ms + i * 700, 2600, 11)) % 240;
+        const int y = (i * 41 + 13 + ms / (40 + i * 7)) % 214;
+        sparkle(x, y, 1 + (i % 2), 0xf7fbff);
+    }
+}
+static void windyLayer(int ms) {
+    const Color ribbon = 0xe8f4f4, gust = 0xbfe4e8, waveHi = 0xfff3d6;
+    for (int i = 0; i < 7; ++i) {
+        const int y = 30 + i * 19 + wave(ms + i * 240, 1500, 7);
+        const int x = ((i * 71 + ms / (14 + i)) % 300) - 50;
+        const int len = 48 + (i * 13) % 42;
+        for (int k = 0; k < len; k += 2) {
+            const int yy = y + wave(k * 14 + i * 120, 130, 2);
+            box(x + k, yy, 2, 1, i % 2 ? ribbon : gust);
+        }
+        box(x + len, y - 2, 2, 2, i % 2 ? ribbon : gust);
+        box(x + len - 2, y - 3, 2, 1, i % 2 ? ribbon : gust);
+    }
+    for (int i = 0; i < 70; ++i) {
+        const unsigned a = hash32(unsigned(i) + 900u);
+        const int y = 94 + int(a % 108);
+        const int x = (int(a >> 8) % 260 + ms / (10 + int(a % 12))) % 280 - 20;
+        const int w = 3 + int(a % 5);
+        box(x, y, w, 1, (a & 3) ? waveHi : 0xa9e6e0);
+        if (a & 8) box(x + 2, y - 1, w, 1, ribbon);
+    }
+}
+static void newYearLayer(int ms) {
+    static constexpr int bursts[4][2] = {{42, 42}, {118, 28}, {190, 54}, {74, 88}};
+    static constexpr int dirs[12][2] = {{12, 0}, {10, 6}, {6, 10}, {0, 12}, {-6, 10}, {-10, 6},
+                                        {-12, 0}, {-10, -6}, {-6, -10}, {0, -12}, {6, -10}, {10, -6}};
+    static constexpr Color colors[5] = {coral, honey, mint, 0x9cdbff, cream};
+    for (int b = 0; b < 4; ++b) {
+        const int cx = bursts[b][0], cy = bursts[b][1];
+        const int r = 11 + wave(ms + b * 420, 1100, 5) + ((ms / 260 + b * 3) % 4) * 2;
+        const Color c = colors[b % 5];
+        const Color c2 = colors[(b + 2) % 5];
+        sparkle(cx, cy, 2 + (b & 1), c);
+        for (int i = 0; i < 12; ++i) {
+            if ((ms / 130 + i * 5 + b * 7) % 4 == 0) continue;
+            const int ix = cx + dirs[i][0] * (r - 4) / 12;
+            const int iy = cy + dirs[i][1] * (r - 4) / 12;
+            const int x = cx + dirs[i][0] * r / 12;
+            const int y = cy + dirs[i][1] * r / 12;
+            if (y > 140) continue;
+            line(ix, iy, x, y, i % 2 ? c : c2);
+            px(x, y, cream);
+            const int tx = cx + dirs[i][0] * (r + 4) / 12;
+            const int ty = cy + dirs[i][1] * (r + 4) / 12;
+            if (ty < 140 && ((ms / 90 + i + b) % 3)) px(tx, ty, c);
+        }
+    }
+    for (int i = 0; i < 24; ++i) {
+        const int x = (i * 53 + 11) % 236;
+        const int y = 6 + (i * 37) % 84;
+        if ((ms / 200 + i * 7) % 5 < 3) sparkle(x, y, 1 + (i % 2), colors[i % 5]);
+    }
+}
+static void solsticeLayer(int ms) {
+    const Color glow = 0xffcf7a, ember = 0xffe6b0, dim = 0xd9774c;
+    for (int i = 0; i < 7; ++i) {
+        const int x = 18 + i * 33 + wave(ms + i * 430, 5200, 4);
+        const int y = 138 + (i * 7) % 34 + wave(ms + i * 270, 2100, 3);
+        cut(x - 5, y - 6, 11, 11, 3, 0x3c2833);
+        cut(x - 4, y - 5, 9, 9, 2, glow);
+        box(x - 2, y - 3, 5, 3, ember);
+        box(x - 3, y - 4, 3, 1, cream);
+        box(x - 4, y + 4, 9, 2, dim);
+        sparkle(x, y - 9, 2 + (i & 1), ember);
+        for (int j = 0; j < 7; ++j) {
+            const int ry = y + 9 + j * 4;
+            if (ry >= 219) break;
+            int w = 7 - j % 3 + wave(ms + i * 300 + j * 170, 1400, 2);
+            if (w < 1) w = 1;
+            box(x - w / 2, ry, w, 1 + (j % 2), j < 3 ? ember : j < 5 ? glow : dim);
+        }
+        box(x - 7, y + 7 + wave(ms, 900, 1), 15, 1, 0xc88258);
+    }
+    for (int i = 0; i < 4; ++i) {
+        const int x = ((ms / (80 + i * 30) + i * 73) % 300) - 20;
+        box(x, 190 + i * 6, 54 + i * 8, 1, 0xf0a35e);
+    }
+}
+static void meteorLayer(int ms) {
+    static constexpr Color trails[3] = {cream, 0xbfe8ff, 0xffe0a8};
+    for (int i = 0; i < 10; ++i) {
+        const int period = 1100 + i * 260;
+        const int t = (ms + i * 431) % period;
+        if (t > 780) continue;
+        const int x = 232 - (i % 3) * 88 - t * (150 + i * 16) / 780;
+        const int y = 8 + (i * 17) % 66 + t * (34 + i * 2) / 780;
+        const int len = 13 + i * 2;
+        for (int k = 0; k < len; ++k) {
+            const int u = x + k * 2, v = y - k;
+            if (v < 0) break;
+            box(u, v, 2, 2, trails[i % 3]);
+            if (k > len - 4) sparkle(u, v, 1 + (i & 1), cream);
+        }
+    }
+    for (int i = 0; i < 28; ++i) {
+        const int x = (i * 67 + 13) % 238;
+        const int y = 4 + (i * 29) % 92;
+        if ((ms / 260 + i * 5) % 3) sparkle(x, y, 1 + (i % 2), i % 3 ? 0xdff2ff : cream);
+    }
+}
+static void atmosphere(int ms) {
+    if (s.weather == 1) cloudyLayer(ms);
+    if (s.weather == 2) rainLayer(ms);
+    if (s.weather == 3) fogLayer(ms);
+    if (s.weather == 4) snowLayer(ms);
+    if (s.weather == 5) windyLayer(ms);
+    const int special = specialDay();
+    if (special == 1) newYearLayer(ms);
+    if (special == 2) solsticeLayer(ms);
+    if (special == 3) meteorLayer(ms);
+}
 static void front(int phase, int ms, int rest = 0) {
     const int t = int(s.now - s.start);
     const int age = s.switching ? int(s.now - s.switched) : 360;
     bool visiting = s.act == Act::wave || s.act == Act::letter || s.act == Act::breeze;
-    bool busy = s.act == Act::award || s.act == Act::stretch;
+    bool busy = s.act == Act::award || s.act == Act::stretch || s.act == Act::alert || s.act == Act::celebrate;
     int mood = visiting || busy ? 0 : age < 140 ? s.previousMood : s.mood;
     int lift = age < 140 ? tween(0, 6, age, 0, 140) : tween(6, 0, age, 140, 360);
     sea(phase, ms, 0);
@@ -239,6 +537,7 @@ static void front(int phase, int ms, int rest = 0) {
         const int end = bottom;
         bottom = std::min(bottom, 220);
         if (rest) dusk::nightfall(rest);
+        atmosphere(ms);
         // One quiet ledge, leaving the horizon open behind the portrait.
         box(0, 201, 240, 19, ink);
         box(0, 201, 240, 3, 0xffce88);
@@ -270,6 +569,9 @@ static void front(int phase, int ms, int rest = 0) {
             if (s.act == Act::breeze) micGauge();
             if (s.act == Act::letter) social(t, ms);
             if (s.act == Act::award) award(ms, t);
+            if (s.act == Act::alert) alertEffect(ms, t);
+            if (s.act == Act::celebrate) celebrateEffect(ms, t);
+            if (s.act == Act::stretch) stretchEffect(ms);
             if (s.act == Act::restore) mechanic(t);
         }
 #ifndef CAEL_PORTRAIT_PREVIEW

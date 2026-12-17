@@ -33,6 +33,7 @@ int badge_bluetooth(void);   // 0 off, 1 on
 int badge_mic(void);         // 0 off, 1 capture
 int badge_sound(void);       // consume once. 0 none, 1 click, 2 chirp, 3 plane, 4 pin, 5 throw, 6 chime, 7..9 journey
 int badge_unpair(void);      // consume once. 1 delete bonds
+int badge_ota(void);         // consume once. 1 start Wi-Fi OTA mode
 #ifdef __cplusplus
 }
 #endif

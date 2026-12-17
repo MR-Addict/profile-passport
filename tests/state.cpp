@@ -215,6 +215,38 @@ static void preferences() {
     }
 }
 
+static void otaMenu() {
+    badge_init(0, 0);
+    connect();
+    uint32_t ms = 100;
+    auto key = [&](int k, int hold = 95) {
+        badge_key(ms += 30, k, 1);
+        tick(ms += hold);
+        badge_key(ms, k, 0);
+    };
+    key(1, 600);
+    assert(s.menu == Menu::Settings && s.page == 0);
+    // Long-press ▲ inside Settings opens the OTA confirmation at Cancel.
+    key(0, 520);
+    assert(s.menu == Menu::Ota && s.page == 0 && !badge_ota());
+    // Confirming Cancel returns to Settings without requesting OTA.
+    key(2);
+    assert(s.menu == Menu::Settings && s.page == 0 && !s.otaRequested && !badge_ota());
+    // Long-press ▼ also returns to Settings from the OTA menu.
+    key(0, 520);
+    assert(s.menu == Menu::Ota && s.page == 0);
+    key(1, 600);
+    assert(s.menu == Menu::Settings && s.page == 0 && !badge_ota());
+    // Selecting Start and confirming closes the menu and requests OTA once.
+    key(0, 520);
+    assert(s.menu == Menu::Ota && s.page == 0);
+    key(1);
+    assert(s.menu == Menu::Ota && s.page == 1);
+    key(2);
+    assert(s.menu == Menu::Settings && s.page == -1 && s.otaRequested);
+    assert(badge_ota() == 1 && badge_ota() == 0 && !s.otaRequested);
+}
+
 static void menus() {
     for (int event = 0; event < 4; ++event) {
         badge_init(0, 0);
@@ -284,5 +316,6 @@ int main() {
     commands();
     preferences();
     menus();
-    std::puts("PASS v2 reports, conflict handling, revisions, menu safety, auth, quota windows and rollover");
+    otaMenu();
+    std::puts("PASS v2 reports, conflict handling, revisions, menu safety, OTA trigger, auth, quota windows and rollover");
 }

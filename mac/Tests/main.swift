@@ -82,6 +82,9 @@ func fixtures() throws {
 
 signal(SIGPIPE, SIG_IGN)
 try fixtures()
+eventsFixtures()
+stretchFixtures()
+weatherFixtures()
 powerFixtures()
 deviceFixtures()
 if CommandLine.arguments.contains("--live") {

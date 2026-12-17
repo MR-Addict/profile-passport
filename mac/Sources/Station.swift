@@ -3,6 +3,39 @@ import OSLog
 
 let stationLog = Logger(subsystem: "local.cael.station", category: "status")
 
+struct StretchTracker {
+    static let defaultThreshold: TimeInterval = 50 * 60
+    let threshold: TimeInterval
+    private(set) var workingSince: Date?
+    private(set) var nextReminder: Date?
+
+    init(threshold: TimeInterval = StretchTracker.defaultThreshold) {
+        self.threshold = threshold
+    }
+
+    mutating func reset() {
+        workingSince = nil
+        nextReminder = nil
+    }
+
+    mutating func update(presence: Snapshot.Presence, sleeping: Bool, at now: Date) -> Bool {
+        guard presence == .working, !sleeping, threshold > 0 else {
+            reset()
+            return false
+        }
+        guard let due = nextReminder else {
+            workingSince = now
+            nextReminder = now.addingTimeInterval(threshold)
+            return false
+        }
+        guard now >= due else { return false }
+        while let next = nextReminder, now >= next {
+            nextReminder = next.addingTimeInterval(threshold)
+        }
+        return true
+    }
+}
+
 final class Station: NSObject, ObservableObject {
     let link = BadgeLink()
     let motion = StationMotion()
@@ -14,6 +47,8 @@ final class Station: NSObject, ObservableObject {
     @Published private(set) var spoolFailure = false
     private let spool = EventSpool()
     private var ledger = Ledger()
+    private var stretch = StretchTracker()
+    private let weatherSampler = WeatherSampler()
     @Published var power = PowerSettings.load() {
         didSet {
             if power != oldValue {
@@ -146,6 +181,13 @@ final class Station: NSObject, ObservableObject {
         if now.timeIntervalSince(lastDrain) >= 10 || watcher == nil { drain() }
         sync()
         if !policy.sleeping, now >= nextRead { refresh() }
+        #if !STATION_TESTS
+        weatherSampler.refresh(at: now.timeIntervalSince1970) { [weak self] weather in
+            guard let self, self.snapshot.weather != weather else { return }
+            self.snapshot.weather = weather
+            self.sync(force: true)
+        }
+        #endif
     }
 
     private func sync(force: Bool = false) {
@@ -166,7 +208,8 @@ final class Station: NSObject, ObservableObject {
         let device = link.report
         let decision = policy.evaluate(power, at: up, idleSeconds: idle, automatic: device?.automatic ?? true)
         let hint = decision.hint
-        let state = Snapshot(presence: decision.presence, active: ledger.inProgress, today: ledger.completed, quota: snapshot.quota)
+        let state = Snapshot(presence: decision.presence, active: ledger.inProgress, today: ledger.completed,
+                             quota: snapshot.quota, weather: snapshot.weather)
         var status = decision.status
         if let device {
             if device.peekSeconds > 0 {
@@ -191,6 +234,9 @@ final class Station: NSObject, ObservableObject {
             // One snapshot, power first. A reconnect cannot play an opening
             // chime while asleep. The first authenticated report forces a fresh pair.
             if canControl { link.send(hint.line + "\n" + state.line(at: now)) }
+        }
+        if stretch.update(presence: decision.presence, sleeping: policy.sleeping, at: now) {
+            send(.stretch)
         }
         motion.set(awake: canSend, mood: link.report?.mood)
     }

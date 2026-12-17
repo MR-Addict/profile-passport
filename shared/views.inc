@@ -204,7 +204,8 @@ static void row(int index, int y, Icon symbol, const char *title) {
             line(208 + i, y - 5, 213 + i, y, text);
             line(208 + i, y + 5, 213 + i, y, text);
         }
-    } else if (symbol == Icon::Radio || symbol == Icon::Moon || symbol == Icon::Speaker) {
+    } else if ((symbol == Icon::Radio && s.menu == Menu::Bluetooth) ||
+               symbol == Icon::Moon || symbol == Icon::Speaker) {
         bool on = symbol == Icon::Radio ? s.radio : symbol == Icon::Moon ? screen.automatic : s.audio;
         han(142, y - 8, on ? "开启" : "关闭", muted, 17);
         cut(183, y - 8, 32, 17, 6, on ? (focus ? 0x167665 : mint) : 0x475769);
@@ -248,6 +249,7 @@ static void footer() {
     const char *action = "确认";
     if (s.menu == Menu::Settings) action = s.page == 3 ? "进入" : s.page == 0 ? "调整" : "切换";
     if (s.menu == Menu::Bluetooth) action = s.page ? "进入" : "切换";
+    if (s.menu == Menu::Ota) action = s.page ? "升级" : "取消";
     han(162, 261, action, quiet, 17);
     han(74, 286, "长按", quiet, 17);
     triangle(118, 294, true, bright);
@@ -258,6 +260,7 @@ static void settings() {
     using namespace controls;
     bool main = s.menu == Menu::Settings;
     bool remove = s.menu == Menu::Unpair;
+    bool ota = s.menu == Menu::Ota;
     box(0, 0, 240, 320, ground);
     // Recessed panel, indexed side rails and four captive screws.
     for (int d : {-1, 1}) {
@@ -271,8 +274,8 @@ static void settings() {
         }
     }
     box(17, 19, 5, 16, coral);
-    han(30, 19, main ? "设置" : remove ? "解除配对" : "蓝牙", cream, 18);
-    label(remove ? 112 : 79, 24, main ? "SETTINGS" : remove ? "UNPAIR" : "BLUETOOTH", pale);
+    han(30, 19, main ? "设置" : remove ? "解除配对" : ota ? "系统升级" : "蓝牙", cream, 18);
+    label(remove ? 112 : ota ? 104 : 79, 24, main ? "SETTINGS" : remove ? "UNPAIR" : ota ? "OTA" : "BLUETOOTH", pale);
     bluetooth(181, 20);
     battery(195, 21, cream);
     box(16, 46, 208, 1, 0x365060);
@@ -281,6 +284,12 @@ static void settings() {
         row(1, 125, Icon::Moon, "自动待机");
         row(2, 174, Icon::Speaker, "提示音");
         row(3, 223, Icon::Radio, "蓝牙");
+    } else if (ota) {
+        linkArt(false);
+        han(64, 116, "Wi-Fi 固件更新", pale);
+        han(82, 141, "Cael-OTA", quiet, 16);
+        row(0, 171, Icon::Cancel, "取消");
+        row(1, 222, Icon::Radio, "开始升级");
     } else {
         linkArt(remove);
         if (remove)

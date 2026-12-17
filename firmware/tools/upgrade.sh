@@ -26,15 +26,15 @@ for offset in range(0,len(raw),32):
     magic,kind,sub,start,size,label,flags=struct.unpack_from("<HBBII16sI",raw,offset)
     if magic != 0x50aa:break
     if kind == 0:apps.append((sub,start,size,label.rstrip(b'\0'),flags))
-if apps!=[(0,0x10000,0x7f0000,b'factory',0)] or not 0<Path(sys.argv[2]).stat().st_size<=0x7f0000:
+if apps!=[(0x10,0x20000,0x3e0000,b'ota_0',0),(0x11,0x400000,0x3e0000,b'ota_1',0)] or not 0<Path(sys.argv[2]).stat().st_size<=0x3e0000:
     sys.exit('Unexpected application partition')
 PY
 tool=(python3 -m esptool --chip esp32c3 --port "$1" -b 460800)
 identity=$("${tool[@]}" flash_id)
 echo "$identity" | grep -E '^Chip is ESP32-C3 '
 echo "$identity" | grep -E '^Detected flash size: 8MB$'
-"${tool[@]}" --after hard_reset verify_flash 0x8000 "$old/$part" 0x10000 "$old/$app"
+"${tool[@]}" --after hard_reset verify_flash 0x8000 "$old/$part" 0x20000 "$old/$app"
 if [[ $4 == --write ]]; then
-  "${tool[@]}" --after hard_reset write_flash --no-progress 0x10000 "$new/$app"
-  "${tool[@]}" --after hard_reset verify_flash 0x8000 "$new/$part" 0x10000 "$new/$app"
+  "${tool[@]}" --after hard_reset write_flash --no-progress 0x20000 "$new/$app"
+  "${tool[@]}" --after hard_reset verify_flash 0x8000 "$new/$part" 0x20000 "$new/$app"
 fi

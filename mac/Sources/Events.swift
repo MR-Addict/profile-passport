@@ -29,6 +29,7 @@ enum HookTrust: String {
 struct Event: Codable, Equatable {
     enum Kind: Int, Codable {
         case finished = 1, interrupted = 2, manual = 3, started = 4
+        case failed = 5, celebrate = 6, stretch = 7
         var line: String { "E2,\(rawValue)" }
     }
 
@@ -55,12 +56,58 @@ struct Event: Codable, Equatable {
         let hash = SHA256.hash(data: Data("\(parsed.session_id)\n\(parsed.turn_id)".utf8))
         return Event(kind: kind, id: Data(hash.prefix(16)).base64EncodedString(), timestamp: now.timeIntervalSince1970)
     }
+
+    static func fromEmit(args: [String], now: Date = Date()) -> Event? {
+        var parts = args
+        if let first = parts.first, first == "cael-emit" || first.hasSuffix("/cael-emit") {
+            parts.removeFirst()
+        }
+        guard (1...3).contains(parts.count) else { return nil }
+        let kind: Kind
+        switch parts[0] {
+        case "start": kind = .started
+        case "finish": kind = .finished
+        case "interrupt": kind = .interrupted
+        case "plane": kind = .manual
+        case "fail": kind = .failed
+        case "celebrate": kind = .celebrate
+        case "stretch": kind = .stretch
+        default: return nil
+        }
+        let source = parts.count > 1 ? parts[1] : ""
+        if parts.count > 1 && source.isEmpty { return nil }
+        let token: String
+        if parts.count > 2 {
+            guard !parts[2].isEmpty else { return nil }
+            token = parts[2]
+        } else {
+            token = UUID().uuidString
+        }
+        // Never persist raw source text, paths or identifiers.
+        let hash = SHA256.hash(data: Data("emit\n\(source)\n\(token)".utf8))
+        return Event(kind: kind, id: Data(hash.prefix(16)).base64EncodedString(),
+                     timestamp: now.timeIntervalSince1970)
+    }
 }
 
 struct Ledger: Codable, Equatable {
+    private enum CodingKeys: String, CodingKey {
+        case day, active, closed, seen
+    }
     private var day: Date = .distantPast
     private var active = [String: Date]()
     private var closed = [String: Bool]()
+    private var seen = Set<String>()
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        day = try container.decodeIfPresent(Date.self, forKey: .day) ?? .distantPast
+        active = try container.decodeIfPresent([String: Date].self, forKey: .active) ?? [:]
+        closed = try container.decodeIfPresent([String: Bool].self, forKey: .closed) ?? [:]
+        seen = try container.decodeIfPresent(Set<String>.self, forKey: .seen) ?? []
+    }
 
     var inProgress: Int { active.count }
     var completed: Int { closed.values.filter { $0 }.count }
@@ -69,6 +116,7 @@ struct Ledger: Codable, Equatable {
         let today = calendar.startOfDay(for: now)
         if day != today {
             closed.removeAll()
+            seen.removeAll()
             day = today
         }
         // A crashed Codex process may never send a terminal event.
@@ -88,7 +136,9 @@ struct Ledger: Codable, Equatable {
             if calendar.isDate(now, inSameDayAs: date) {
                 closed[event.id] = event.kind == .finished
             }
-        case .manual: return false
+        case .manual, .failed, .celebrate, .stretch:
+            guard age < 5, seen.insert(event.id).inserted else { return false }
+            return true
         }
         return age < 5
     }

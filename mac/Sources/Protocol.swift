@@ -1,5 +1,9 @@
 import Foundation
 
+enum Weather: Int {
+    case clear = 0, cloudy = 1, rain = 2, fog = 3, snow = 4, windy = 5
+}
+
 struct Snapshot: Equatable {
     enum Presence: Int {
         case working = 0, away = 1, locked = 2
@@ -16,12 +20,14 @@ struct Snapshot: Equatable {
     var active: Int
     var today: Int
     var quota: Quota
+    var weather: Weather = .clear
 
     func line(at date: Date, zone: TimeZone = .autoupdatingCurrent) -> String {
         let offset = zone.secondsFromGMT(for: date) / 60
         let numbers = [Int(date.timeIntervalSince1970), offset, presence.rawValue,
                        min(99999, max(0, active)), min(99999, max(0, today))]
-        return "S2," + numbers.map(String.init).joined(separator: ",") + "," + quota.wire
+        let base = "S2," + numbers.map(String.init).joined(separator: ",") + "," + quota.wire
+        return weather == .clear ? base : base + ",\(weather.rawValue)"
     }
 }
 

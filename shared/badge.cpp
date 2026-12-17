@@ -11,8 +11,8 @@ struct Window {
     int mins = 0, left = -1;
     uint32_t reset = 0;
 };
-enum class Act { none, wave, stretch, letter, award, portal, breeze, restore, fold, open };
-enum class Menu { Settings, Bluetooth, Unpair };
+enum class Act { none, wave, stretch, letter, award, portal, breeze, restore, fold, open, alert, celebrate };
+enum class Menu { Settings, Bluetooth, Unpair, Ota };
 // Shared with the visitor simulator. All cues use elapsed time, never frame counts.
 constexpr uint32_t kThrowMs = 1100, kPinMs = 1800, kFlipMs = 360;
 constexpr uint32_t kHoldMs = 520, kPortalMs = 8600;
@@ -38,11 +38,12 @@ struct State {
     uint32_t frame = 0, now = 0, start = 0, held = 0, last = 0, lastTouch = 0, epoch = 0, sync = 0,
              sample = 0, receivedEpoch = 0;
     int zone = 0, idle = 0, active = 0, count = 0, power = -1, tiltX = 0, tiltY = 0, wind = 0, level = 0;
-    int mood = 0, light = 2, key = -1, page = -1, code = -1, sound = 0;
+    int mood = 0, light = 2, key = -1, page = -1, code = -1, sound = 0, weather = 0;
     uint16_t revision = 0, command = 0;
     uint8_t ack = 0;
     bool audio = false, radio = true, online = false, secure = false, redraw = true;
-    bool reveal = false, consumed = false, unbind = false;
+    bool reveal = false, consumed = false, unbind = false, otaRequested = false;
+    int otaReturn = 0;
     Slide table, auxiliary;
     uint32_t switched = 0, flipped = 0, tapped = 0, windAt = 0;
     int pressure = 0, taps = 0, previousMood = 0, energy = 0, cue = 0, greeting = 0;
@@ -80,6 +81,40 @@ static uint32_t epoch() {
 static int secondsToday() {
     return s.epoch ? (int)((epoch() + s.zone * 60) % 86400) : 64800;
 }
+struct CivilDate {
+    int year, month, day;
+};
+// Pure-integer civil date from days since 1970-01-01 (Howard Hinnant's algorithm).
+static CivilDate civilFromDays(int64_t days) {
+    days += 719468;
+    const int64_t era = (days >= 0 ? days : days - 146096) / 146097;
+    const unsigned doe = unsigned(days - era * 146097);
+    const unsigned yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    int64_t y = int64_t(yoe) + era * 400;
+    const unsigned doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    const unsigned mp = (5 * doy + 2) / 153;
+    const unsigned d = doy - (153 * mp + 2) / 5 + 1;
+    const unsigned m = mp < 10 ? mp + 3 : mp - 9;
+    y += (m <= 2);
+    return {int(y), int(m), int(d)};
+}
+static int64_t floorDiv(int64_t a, int64_t b) {
+    int64_t q = a / b, r = a % b;
+    return r < 0 ? q - 1 : q;
+}
+static CivilDate localCivilDate() {
+    const int64_t local = int64_t(epoch()) + int64_t(s.zone) * 60;
+    return civilFromDays(floorDiv(local, 86400));
+}
+// 0 none, 1 New Year, 2 Winter Solstice, 3 Meteor Night.
+static int specialDay() {
+    if (!s.epoch) return 0;
+    const CivilDate d = localCivilDate();
+    if ((d.month == 12 && d.day == 31) || (d.month == 1 && d.day == 1)) return 1;
+    if (d.month == 12 && (d.day == 21 || d.day == 22)) return 2;
+    if (d.month == 8 && (d.day == 12 || d.day == 13)) return 3;
+    return 0;
+}
 static int season() {
     int h = secondsToday() / 3600;
     return h < 5 || h >= 20 ? 3 : h < 8 ? 0 : h < 17 ? 1 : 2;
@@ -112,6 +147,10 @@ static int dur(Act a) {
     case Act::open:
     case Act::fold:
         return 1150;
+    case Act::alert:
+        return 2800;
+    case Act::celebrate:
+        return 3200;
     default:
         return 0;
     }
@@ -155,6 +194,7 @@ static void offline() {
     }
     s.online = false;
     s.active = 0;
+    s.weather = 0;
     s.table.set(s.now, 0);
     s.auxiliary.set(s.now, 0);
     s.idle = 0;
@@ -170,6 +210,8 @@ static void back() {
         selectMenu(Menu::Bluetooth, 1);
     else if (s.menu == Menu::Bluetooth)
         selectMenu(Menu::Settings, 3);
+    else if (s.menu == Menu::Ota)
+        selectMenu(Menu::Settings, s.otaReturn);
     else
         selectMenu(Menu::Settings, -1);
 }
@@ -274,6 +316,14 @@ static void choose() {
             selectMenu(Menu::Settings, -1);
         }
         break;
+    case Menu::Ota:
+        if (s.page == 0) {
+            back();
+        } else {
+            s.otaRequested = true;
+            selectMenu(Menu::Settings, -1);
+        }
+        break;
     }
     settingsChanged(before);
 }
@@ -282,7 +332,12 @@ static void handleHold() {
     s.consumed = true;
     s.redraw = true;
     if (s.page >= 0) {
-        if (s.key == 1) back();
+        if (s.key == 1)
+            back();
+        else if (s.key == 0 && s.menu == Menu::Settings) {
+            s.otaReturn = s.page;
+            selectMenu(Menu::Ota, 0);
+        }
         return;
     }
     if (s.key == 0) {
@@ -428,7 +483,7 @@ int badge_receive(uint32_t now, const char *p) {
     s.now = now;
     if (!strncmp(p, "C2,", 3)) return applyCommand(p + 3);
     if (!strncmp(p, "P2,", 3)) return screen.read(p + 3);
-    if (!strncmp(p, "E2,", 3) && p[3] >= '1' && p[3] <= '4' && !p[4]) {
+    if (!strncmp(p, "E2,", 3) && p[3] >= '1' && p[3] <= '7' && !p[4]) {
         if (!s.online) return 0;
         if ((p[3] == '1' || p[3] == '3') && canDeliver()) {
             const bool awarding = s.act == Act::award && now - s.start < uint32_t(dur(s.act));
@@ -440,7 +495,9 @@ int badge_receive(uint32_t now, const char *p) {
                 perform(Act::letter);
             }
         }
-        if (p[3] == '2') ambient(Act::stretch);
+        if (p[3] == '2' || p[3] == '7') ambient(Act::stretch);
+        if (p[3] == '5') ambient(Act::alert);
+        if (p[3] == '6') ambient(Act::celebrate);
         if (p[3] == '4' && s.act != Act::letter) ambient(Act::none);
         return 1;
     }
@@ -459,8 +516,18 @@ int badge_receive(uint32_t now, const char *p) {
         if (neg) v[i] = -v[i];
         if (i < 11) {
             if (*p++ != ',') return 0;
-        } else if (*p)
+        } else if (*p != '\0' && *p != ',')
             return 0;
+    }
+    uint64_t weather = 0;
+    if (*p == ',') {
+        ++p;
+        const char *first = p;
+        while (*p >= '0' && *p <= '9') {
+            if (p - first >= 10) return 0;
+            weather = weather * 10 + uint64_t(*p++ - '0');
+        }
+        if (p == first || *p || weather > 5) return 0;
     }
     if (v[0] < 1577836800 || v[1] < -840 || v[1] > 840 || v[2] < 0 || v[2] > 2 || v[3] < 0 || v[3] > 99999 ||
         v[4] < 0 || v[4] > 99999 || v[5] < 0 || v[5] > v[0] + 10)
@@ -482,6 +549,7 @@ int badge_receive(uint32_t now, const char *p) {
     s.zone = (int)v[1];
     s.idle = (int)v[2];
     s.active = (int)v[3];
+    s.weather = (int)weather;
     s.table.set(now, s.active && !s.idle ? 100 : 0);
     s.auxiliary.set(now, s.active > 1 && !s.idle ? 100 : 0);
     // Only S2 owns today's total. Neither public animation modifies it.
@@ -565,7 +633,8 @@ int badge_tick(uint32_t now, int *y0, int *y1) {
         s.redraw = true;
     }
     bool press = s.key >= 0 && !s.consumed;
-    bool moving = s.flipping || s.act != Act::none || (!s.card && (s.mood == 1 || (s.active && !s.idle))) ||
+    bool moving = s.flipping || s.act != Act::none || s.weather != 0 || specialDay() != 0 ||
+                  (!s.card && (s.mood == 1 || (s.active && !s.idle))) ||
                   s.switching || press || (s.table.from != s.table.target && now - s.table.at < 650) ||
                   (s.auxiliary.from != s.auxiliary.target && now - s.auxiliary.at < 650);
     int delay = s.reveal                     ? (now - s.held < 900 ? 50 : 250)
@@ -674,5 +743,10 @@ int badge_unpair() {
     bool u = s.unbind;
     s.unbind = false;
     return u;
+}
+int badge_ota() {
+    bool o = s.otaRequested;
+    s.otaRequested = false;
+    return o;
 }
 } // extern C

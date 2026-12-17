@@ -1,6 +1,7 @@
 // All badge_* calls run on the main task. Only decoded inputs cross tasks.
 #include "badge.h"
 #include "gauge.h"
+#include "ota.h"
 #include "output.h"
 #include "radio.h"
 #include "sound.h"
@@ -14,6 +15,8 @@
 #include "esp_lcd_panel_io.h"
 #include "esp_lcd_panel_ops.h"
 #include "esp_log.h"
+#include "esp_ota_ops.h"
+#include "esp_pm.h"
 #include "esp_system.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -113,6 +116,14 @@ static uint32_t last_prefs;
 static void save_settings(bool writable, uint32_t now) {
     static uint32_t edited;
     static bool dirty;
+    if (badge_ota()) {
+        if (writable && nvs_set_u8(storage, "ota", 1) == ESP_OK && nvs_commit(storage) == ESP_OK) {
+            ESP_LOGI(TAG, "Rebooting into Wi-Fi OTA mode");
+            esp_restart();
+        } else {
+            ESP_LOGE(TAG, "Could not store OTA request");
+        }
+    }
     if (!writable) return;
     uint32_t current = badge_prefs();
     if (last_prefs != current) {
@@ -219,10 +230,42 @@ void app_main(void) {
     bool writable = start_storage(&prefs);
     if (!writable) ESP_LOGW(TAG, "NVS unavailable. Offline mode, existing data unchanged");
     ESP_LOGI(TAG, "Boot reason %d", esp_reset_reason());
+    if (writable) {
+        uint8_t ota_requested = 0;
+        esp_err_t ota_rc = nvs_get_u8(storage, "ota", &ota_requested);
+        if (ota_rc == ESP_OK && ota_requested) {
+            if (nvs_erase_key(storage, "ota") != ESP_OK || nvs_commit(storage) != ESP_OK)
+                ESP_LOGW(TAG, "Could not clear OTA request");
+            nvs_close(storage);
+            ESP_LOGI(TAG, "Starting Wi-Fi OTA mode");
+            ota_run_ap_mode();
+        } else if (ota_rc != ESP_OK && ota_rc != ESP_ERR_NVS_NOT_FOUND) {
+            ESP_LOGW(TAG, "Could not read OTA request: %s", esp_err_to_name(ota_rc));
+        }
+    }
+    esp_pm_config_t pm = {
+        .max_freq_mhz = 160,
+        .min_freq_mhz = 40,
+        .light_sleep_enable = true,
+    };
+    esp_err_t pm_rc = esp_pm_configure(&pm);
+    if (pm_rc == ESP_OK) {
+        ESP_LOGI(TAG, "Power management: 40-160 MHz, light sleep");
+    } else {
+        pm.light_sleep_enable = false;
+        pm_rc = esp_pm_configure(&pm);
+        if (pm_rc == ESP_OK)
+            ESP_LOGI(TAG, "Power management: 40-160 MHz");
+        else
+            ESP_LOGW(TAG, "Power management unavailable: %s", esp_err_to_name(pm_rc));
+    }
     lcd_start();
     keys = xQueueCreate(KEY_QUEUE_SIZE, sizeof(Button));
     bool controls = keys && bsp_button_init(button, NULL) == ESP_OK;
     if (!controls) ESP_LOGE(TAG, "Buttons unavailable");
+    esp_err_t ota_valid = esp_ota_mark_app_valid_cancel_rollback();
+    if (ota_valid != ESP_OK)
+        ESP_LOGW(TAG, "OTA mark valid: %s", esp_err_to_name(ota_valid));
     badge_init(millis(), prefs);
     last_prefs = badge_prefs();
     Stats stats = {0};
@@ -269,9 +312,9 @@ void app_main(void) {
         }
         if (outputs.sleeping && controls) {
             // Wake immediately on a key. The next loop consumes it exactly once.
-            (void)xQueuePeek(keys, &event, pdMS_TO_TICKS(80));
+            (void)xQueuePeek(keys, &event, pdMS_TO_TICKS(500));
         } else {
-            vTaskDelay(pdMS_TO_TICKS(outputs.sleeping ? 80 : draw ? 2 : 9));
+            vTaskDelay(pdMS_TO_TICKS(outputs.sleeping ? 500 : draw ? 2 : 9));
         }
     }
 }
