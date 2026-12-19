@@ -25,8 +25,8 @@ final class Application: NSObject, NSApplicationDelegate {
         return false
     }
 
-    func applicationDidResignActive(_ notification: Notification) {
-        popover?.close()
+    func applicationWillTerminate(_ notification: Notification) {
+        popover?.stop()
     }
 
     func applicationDidChangeScreenParameters(_ notification: Notification) {

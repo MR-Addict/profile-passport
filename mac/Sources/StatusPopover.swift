@@ -3,7 +3,7 @@ import Combine
 import SwiftUI
 
 final class StatusPopover: NSObject, NSPopoverDelegate {
-    let panel = NSPopover()
+    private let panel = NSPopover()
     let navigation = StationNavigation()
     private let station: Station
     private let button: NSButton
@@ -22,10 +22,10 @@ final class StatusPopover: NSObject, NSPopoverDelegate {
         // Give the status button sole ownership of clicks on its own window.
         panel.behavior = .applicationDefined
         panel.delegate = self
-        panel.animates = false
+        panel.animates = true
         button.target = self
         button.action = #selector(toggle)
-        button.sendAction(on: [.leftMouseDown, .rightMouseDown])
+        installEventMonitors()
         changes = station.objectWillChange.merge(with: station.link.objectWillChange, navigation.objectWillChange)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.resize() }
@@ -45,26 +45,36 @@ final class StatusPopover: NSObject, NSPopoverDelegate {
         host.sizingOptions = []
         panel.contentViewController = host
         panel.contentSize = size
+        NSApp.activate()
         panel.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         guard panel.isShown else { return }
         station.motion.showPortrait(true)
-        button.highlight(true)
-        NSApp.activate()
-        host.view.window?.makeKey()
+    }
+
+    private func installEventMonitors() {
+        NotificationCenter.default.addObserver(self, selector: #selector(applicationDidResignActive),
+                                               name: NSApplication.didResignActiveNotification, object: NSApp)
+        outsideClick = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) {
+            [weak self] _ in self?.closeForOutsideClick()
+        }
         // Only handle Escape delivered to this panel. A native picker's
         // tracking loop must handle its own dismissal first.
         escape = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self, event.keyCode == 53, let window = self.panel.contentViewController?.view.window,
+            guard let self, event.keyCode == 53, self.panel.isShown,
+                  let window = self.panel.contentViewController?.view.window,
                   event.window === window else { return event }
             if self.navigation.page == .home { self.close() }
             else { self.navigation.page = self.navigation.page.parent }
             return nil
         }
-        // Other apps' clicks only. Menus and the status button belong to this
-        // process, so neither a SwiftUI picker nor a second click races close().
-        outsideClick = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) {
-            [weak self] _ in self?.close()
-        }
+    }
+
+    func stop() {
+        NotificationCenter.default.removeObserver(self)
+        if let outsideClick { NSEvent.removeMonitor(outsideClick) }
+        if let escape { NSEvent.removeMonitor(escape) }
+        outsideClick = nil
+        escape = nil
     }
 
     private var size: CGSize {
@@ -82,17 +92,26 @@ final class StatusPopover: NSObject, NSPopoverDelegate {
         if panel.contentSize != requested { panel.contentSize = requested }
     }
 
-    func close() {
-        if panel.isShown { panel.close() }
+    @objc private func applicationDidResignActive(_ notification: Notification) {
+        close()
+    }
+
+    private func closeForOutsideClick() {
+        guard panel.isShown else { return }
+        // The menu bar can report our own button press to the global monitor.
+        if let window = button.window,
+           window.convertToScreen(button.convert(button.bounds, to: nil)).contains(NSEvent.mouseLocation) {
+            return
+        }
+        close()
+    }
+
+    private func close() {
+        if panel.isShown { panel.performClose(nil) }
     }
 
     func popoverDidClose(_ notification: Notification) {
         station.motion.showPortrait(false)
-        if let outsideClick { NSEvent.removeMonitor(outsideClick) }
-        if let escape { NSEvent.removeMonitor(escape) }
-        outsideClick = nil
-        escape = nil
-        button.highlight(false)
         panel.contentViewController = nil
     }
 }
